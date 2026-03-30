@@ -25,7 +25,7 @@ Proposed Features:
 
 Frontend
 • Grid-based Snake game using HTML5 Canvas
-• Multiple food types (Carrot,Orange,Golden apple,etc..)
+• Multiple food types (Carrot,Orange,Green apple,etc..)
 • Game over screen with score, cause, and duration
 • Username and details-input before starting
 
