@@ -165,10 +165,104 @@ while true; do
         read -p "Press Enter to continue..."
     elif [[ "$choice" == "4" ]]; then
         echo "Option 4 selected"
+
+    echo "Sort by:"
+    echo "1. Username"
+    echo "2. Score"
+    echo "3. Timestamp (default)"
+    read -r -p "Choose option: " sort_choice
+
+    if [[ ! -f "history.txt" ]]; then
+        echo "history.txt not found."
+
+    elif [[ ! -s "history.txt" ]]; then
+        echo "No data available."
+
+    else
+        if [[ "$sort_choice" == "1" ]]; then
+            sort -t '|' -k1 history.txt
+        elif [[ "$sort_choice" == "2" ]]; then
+            sort -t '|' -k2 -n history.txt
+        else
+            sort history.txt
+        fi
+    fi
+
+    echo ""
+    read -p "Press Enter to continue..."
     elif [[ "$choice" == "5" ]]; then
         echo "Option 5 selected"
+
+    if [[ ! -f "history.txt" ]]; then
+        echo "history.txt not found."
+
+    elif [[ ! -s "history.txt" ]]; then
+        echo "No data available."
+
+    else
+        backup="history_$(date +%Y%m%d_%H%M%S).txt"
+        cp history.txt "$backup"
+        tail -n 10 history.txt > temp.txt
+        mv temp.txt history.txt
+
+        echo "Log rotated successfully."
+        echo "Backup saved as: $backup"
+    fi
+    echo ""
+    read -p "Press Enter to continue..."
     elif [[ "$choice" == "6" ]]; then
         echo "Option 6 selected"
+    echo "Delete options:"
+    echo "1. Delete by username"
+    echo "2. Delete invalid format entries"
+    read -r -p "Choose option: " del_choice
+
+    if [[ ! -f "history.txt" ]]; then
+        echo "history.txt not found."
+
+    elif [[ ! -s "history.txt" ]]; then
+        echo "No data available."
+
+    else
+        if [[ "$del_choice" == "1" ]]; then
+            read -r -p "Enter username: " user
+
+            if [[ -z "$user" ]]; then
+                echo "Username cannot be empty"
+            else
+                echo ""
+                echo "Matching entries:"
+                grep "] $user |" history.txt || echo "No records found"
+
+                echo ""
+                read -r -p "Confirm delete? (y/n): " confirm
+
+                if [[ "$confirm" == "y" ]]; then
+                    sed -i "/] $user |/d" history.txt
+                    echo "Entries deleted."
+                else
+                    echo "Deletion cancelled."
+                fi
+            fi
+
+        elif [[ "$del_choice" == "2" ]]; then
+            echo "This will remove improperly formatted lines."
+            read -r -p "Confirm delete invalid entries? (y/n): " confirm
+
+            if [[ "$confirm" == "y" ]]; then
+                sed -i '/^\[[0-9]\{4\}-/!d' history.txt
+                echo "Invalid entries removed."
+            else
+                echo "Cancelled."
+            fi
+
+        else
+            echo "Invalid option"
+        fi
+    fi
+
+    echo ""
+    read -p "Press Enter to continue..."
     elif [[ "$choice" == "7" ]]; then
         echo "Exiting..."
         exit 0
