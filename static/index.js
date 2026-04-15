@@ -1,84 +1,294 @@
 const canva = document.getElementById("c");
 const ctx = canva.getContext("2d");
-
 const gridsize = 30;
 const tilecount = 20;
-
+const offsetX = 375;
+const offsetY = 103;
 let snake = [{ x: 5, y: 5 }];
 let dx = 1;
 let dy = 0;
-let food = { x: 10, y: 10 };
 let nextDx = 1;
 let nextDy = 0;
-function update() {
-    const head = {
+let rareFood = null;
+let rareFoodTimer = 0;
+let foodTypes = [
+    { color: "#ff3b3b", value: 1 },
+    { color: "#ffaa00", value: 3 },
+    { color: "#00ffff", value: 0, special: "immunity" },
+    { color: "#66ff66", value: 1, special: "slow" }
+];
+let currentFoodType = foodTypes[0];
+let food = spawnFood();
+let score = 0;
+let gameOver = false;
+let changedDirection = false;
+let paused = false;
+let lastTime = 0;
+let gameSpeed = 150;
+let slowActive = false;
+let slowTimer = 0;
+let normalSpeed = 150;
+let deathreason = "";
+let skull = new Image();
+skull.src = "skull.png";
+function spawnFood() {
+    let newFood;
+    while (true) {
+        newFood = {
+            x: Math.floor(Math.random() * tilecount),
+            y: Math.floor(Math.random() * tilecount)
+        };
+        let overlap = false;
+        for (let i = 0; i < snake.length; i++) {
+            if (snake[i].x === newFood.x && snake[i].y === newFood.y) {
+                overlap = true;
+                break;
+            }
+        }
+        if (!overlap) break;
+    }
+    currentFoodType = foodTypes[Math.floor(Math.random() * foodTypes.length)];
+    if (Math.random() < 1 / 50 && rareFood === null) {
+        let newRare;
+        while (true) {
+            newRare = {
+                x: Math.floor(Math.random() * tilecount),
+                y: Math.floor(Math.random() * tilecount)
+            };
+            let overlap = false;
+            for (let i = 0; i < snake.length; i++) {
+                if (snake[i].x === newRare.x && snake[i].y === newRare.y) {
+                    overlap = true;
+                    break;
+                }
+            }
+            if (newRare.x === newFood.x && newRare.y === newFood.y) {
+                overlap = true;
+            }
+            if (!overlap) break;
+        }
+        rareFood = newRare;
+        rareFoodTimer = 10000;
+    }
+    return newFood;
+}
 
+function resetGame() {
+    snake = [{ x: 5, y: 5 }];
+    dx = 1;
+    dy = 0;
+    nextDx = 1;
+    nextDy = 0;
+    food = spawnFood();
+    score = 0;
+    gameOver = false;
+    deathreason = "";
+    rareFood = null;
+}
+
+function endGame(reason) {
+    gameOver = true;
+    deathreason = reason;
+}
+
+function update() {
+    if (gameOver || paused) return;
+    if (rareFood) {
+        rareFoodTimer -= gameSpeed;
+        if (rareFoodTimer <= 0) {
+            rareFood = null;
+        }
+    }
+    if (slowActive) {
+        slowTimer -= gameSpeed;
+        if (slowTimer <= 0) {
+            slowActive = false;
+            gameSpeed = normalSpeed;
+        }
+    }
+    changedDirection = false;
+    dx = nextDx;
+    dy = nextDy;
+    const head = {
         x: snake[0].x + dx,
         y: snake[0].y + dy
     };
     if (head.x < 0 || head.x >= tilecount || head.y < 0 || head.y >= tilecount) {
-        //to add game over
+        endGame("Wall");
+        return;
     }
-    dx = nextDx;
-    dy = nextDy;
+    for (let i = 1; i < snake.length; i++) {
+        if (snake[i].x === head.x && snake[i].y === head.y) {
+            endGame("Self");
+            return;
+        }
+    }
+    snake.unshift(head);
     if (head.x === food.x && head.y === food.y) {
-        food.x = Math.floor(Math.random() * tilecount);
-        food.y = Math.floor(Math.random() * tilecount);
+        if (currentFoodType.special === "slow") {
+            slowActive = true;
+            slowTimer = 10000;
+            gameSpeed = 250;
+            score += currentFoodType.value;
+        } else if (currentFoodType.special === "immunity") {
+        } else {
+            score += currentFoodType.value;
+        }
+        food = spawnFood();
+        if (score % 5 === 0 && gameSpeed > 50) {
+            gameSpeed -= 10;
+        }
     }
     else {
         snake.pop();
     }
-    for (let i = 0; i < snake.length; i++) {
-        if (snake[i].x === head.x && snake[i].y === head.y) {
-            //to add game over
-        }
+    if (rareFood && head.x === rareFood.x && head.y === rareFood.y) {
+        score += 5;
+        rareFood = null;
     }
-    snake.unshift(head);
 }
 
-function draw() {
+function draw(currentTime = 0) {
     ctx.clearRect(0, 0, canva.width, canva.height);
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = "red";
-    ctx.strokeRect(374, 2, 602, 602);
-    ctx.strokeRect(373, 1, 604, 604);
-    for (let i = 0; i <= 20; i++) {
+    ctx.fillStyle = "#0a0a0a";
+    ctx.fillRect(offsetX, offsetY, gridsize * tilecount, gridsize * tilecount);
+
+    ctx.shadowColor = "#ff0000";
+    ctx.shadowBlur = 15;
+    ctx.strokeStyle = "#ff1a1a";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(offsetX, offsetY, gridsize * tilecount, gridsize * tilecount);
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "rgba(255,0,0,0.08)";
+    for (let i = 0; i <= tilecount; i++) {
         ctx.beginPath();
-        ctx.moveTo(375 + (gridsize * i), 3);
-        ctx.lineTo(375 + (gridsize * i), 603);
-        ctx.moveTo(375, 3 + (gridsize * i));
-        ctx.lineTo(975, 3 + (gridsize * i));
+        ctx.moveTo(offsetX + gridsize * i, offsetY);
+        ctx.lineTo(offsetX + gridsize * i, offsetY + gridsize * tilecount);
+        ctx.moveTo(offsetX, offsetY + gridsize * i);
+        ctx.lineTo(offsetX + gridsize * tilecount, offsetY + gridsize * i);
         ctx.stroke();
-        ctx.closePath();
+    }
+    snake.forEach((part, index) => {
+        ctx.fillStyle = index === 0 ? "#ff2a2a" : "#990000";
+        if (index === 0) {
+            ctx.shadowColor = "#ff0000";
+            ctx.shadowBlur = 15;
+        }
+        ctx.fillRect(offsetX + part.x * gridsize, offsetY + part.y * gridsize, gridsize, gridsize);
+        ctx.shadowBlur = 0;
+    });
+    let pulse = Math.abs(Math.sin(currentTime * 0.005)) * 12;
+    if (currentFoodType.special === "slow") {
+        pulse *= 1.8;
+    }
+    ctx.shadowColor = currentFoodType.color;
+    ctx.shadowBlur = pulse;
+    ctx.fillStyle = currentFoodType.color;
+    ctx.beginPath();
+    ctx.arc(offsetX + food.x * gridsize + gridsize / 2, offsetY + food.y * gridsize + gridsize / 2, gridsize / 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    if (rareFood) {
+        let pulse2 = Math.abs(Math.sin(currentTime * 0.01)) * 20;
+        ctx.shadowColor = "#ffd700";
+        ctx.shadowBlur = pulse2;
+        ctx.fillStyle = "#ffd700";
+        ctx.beginPath();
+        ctx.arc(offsetX + rareFood.x * gridsize + gridsize / 2, offsetY + rareFood.y * gridsize + gridsize / 2, gridsize / 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+    }
+    ctx.fillStyle = "#ffaaaa";
+    ctx.font = "20px Arial";
+    ctx.fillText("Score: " + score, 20, 100);
+    if (gameOver) {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.97)";
+        ctx.fillRect(0, 0, canva.width, canva.height);
+
+        ctx.filter = "blur(1px)";
+        ctx.globalAlpha = 0.55;
+        ctx.drawImage(skull, canva.width / 2 - 250, canva.height / 2 - 250, 500, 500);
+        ctx.globalAlpha = 1;
+        ctx.filter = "none";
+
+        ctx.textAlign = "center";
+        ctx.font = "Bold 150px Impact";
+
+        ctx.fillStyle = "#660000";
+        ctx.shadowBlur = 25;
+        ctx.shadowColor = "#ff0000";
+        ctx.fillText("GAME OVER", canva.width / 2 + 5, canva.height / 2 + 3);
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = "#ff1a1a";
+        ctx.fillText("GAME OVER", canva.width / 2, canva.height / 2);
+
+        ctx.fillStyle = "#ff9191";
+        ctx.font = "bold 28px Arial";
+        ctx.fillText("Press R to Restart", canva.width / 2, canva.height / 2 + 40);
+
+        ctx.fillStyle = "#ff9b9b";
+        ctx.fillText("Final Score: " + score, canva.width / 2, canva.height / 2 + 80);
+
+        ctx.fillStyle = "#ff9090";
+        ctx.fillText("Cause: " + deathreason, canva.width / 2, canva.height / 2 + 120);
+    }
+    else if (paused) {
+        ctx.fillStyle = "rgba(0,0,0,0.6)";
+        ctx.fillRect(0, 0, canva.width, canva.height);
+
+        ctx.fillStyle = "#ff3333";
+        ctx.textAlign = "center";
+        ctx.font = "40px Arial";
+        ctx.fillText("PAUSED", canva.width / 2, canva.height / 2);
+    }
+    if (currentTime - lastTime > gameSpeed) {
+        update();
+        lastTime = currentTime;
     }
 
-    ctx.fillStyle = "lime";
-    snake.forEach(part => {
-        ctx.fillRect(375 + part.x * gridsize, 3 + part.y * gridsize, gridsize, gridsize);
-    });
-
-    ctx.fillStyle = "red";
-    ctx.fillRect(375 + food.x * gridsize, 3 + food.y * gridsize, gridsize, gridsize);
-    ctx.strokeRect(0, 0, canva.width, canva.height)
     requestAnimationFrame(draw);
 }
-setInterval(update, 150);
+
 document.addEventListener("keydown", (e) => {
-    if ((e.key === "ArrowUp" || e.key === "w" || e.key === "W") && dy != 1) {
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+        e.preventDefault();
+    }
+    if (gameOver) {
+        if (e.key === "r" || e.key === "R") {
+            resetGame();
+        }
+        return;
+    }
+    if (paused) {
+        if (e.key === "p" || e.key === "P") {
+            paused = false;
+        }
+        return;
+    }
+    if (changedDirection) return;
+    if ((e.key === "ArrowUp" || e.key === "w" || e.key === "W") && dy !== 1) {
         nextDx = 0;
         nextDy = -1;
+        changedDirection = true;
     }
-    if ((e.key === "ArrowDown" || e.key === "S" || e.key === "s") && dy != -1) {
+    if ((e.key === "ArrowDown" || e.key === "s" || e.key === "S") && dy !== -1) {
         nextDx = 0;
         nextDy = 1;
+        changedDirection = true;
     }
-    if ((e.key === "ArrowLeft" || e.key === "a" || e.key === "A") && dx != 1) {
+    if ((e.key === "ArrowLeft" || e.key === "a" || e.key === "A") && dx !== 1) {
         nextDx = -1;
         nextDy = 0;
+        changedDirection = true;
     }
-    if ((e.key === "ArrowRight" || e.key === "D" || e.key === "d") && dx != -1) {
+    if ((e.key === "ArrowRight" || e.key === "d" || e.key === "D") && dx !== -1) {
         nextDx = 1;
         nextDy = 0;
+        changedDirection = true;
+    }
+    if (e.key === "p" || e.key === "P") {
+        paused = !paused;
     }
 });
 draw();
