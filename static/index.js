@@ -12,10 +12,10 @@ let nextDy = 0;
 let rareFood = null;
 let rareFoodTimer = 0;
 let foodTypes = [
-    { color: "#ff3b3b", value: 1 },
-    { color: "#ffaa00", value: 3 },
-    { color: "#00ffff", value: 0, special: "immunity" },
-    { color: "#66ff66", value: 1, special: "slow" }
+    { color: "#f83535", value: 1, weight: 28 },
+    { color: "#ffaa00", value: 3, weight: 4 },
+    { color: "#00ffff", value: 0, weight: 2, special: "immunity" },
+    { color: "#62ff62", value: 1, weight: 1, special: "slow" }
 ];
 let currentFoodType = foodTypes[0];
 let food = spawnFood();
@@ -29,8 +29,21 @@ let slowActive = false;
 let slowTimer = 0;
 let normalSpeed = 150;
 let deathreason = "";
+let totalWeight = 35;
 let skull = new Image();
 skull.src = "skull.png";
+
+function getFood() {
+    let rand = Math.random() * totalWeight;
+    for (let food of foodTypes) {
+        rand -= food.weight;
+        if (rand <= 0) {
+            return food;
+        }
+    }
+    return foodTypes[foodTypes.length - 1];
+}
+
 function spawnFood() {
     let newFood;
     while (true) {
@@ -48,6 +61,7 @@ function spawnFood() {
         if (!overlap) break;
     }
     currentFoodType = foodTypes[Math.floor(Math.random() * foodTypes.length)];
+    currentFoodType = getFood();
     if (Math.random() < 1 / 50 && rareFood === null) {
         let newRare;
         while (true) {
@@ -135,8 +149,8 @@ function update() {
             score += currentFoodType.value;
         }
         food = spawnFood();
-        if (score % 5 === 0 && gameSpeed > 50) {
-            gameSpeed -= 10;
+        if (score % 5 === 0 && gameSpeed > 20) {
+            gameSpeed -= 15;
         }
     }
     else {
@@ -152,7 +166,6 @@ function draw(currentTime = 0) {
     ctx.clearRect(0, 0, canva.width, canva.height);
     ctx.fillStyle = "#0a0a0a";
     ctx.fillRect(offsetX, offsetY, gridsize * tilecount, gridsize * tilecount);
-
     ctx.shadowColor = "#ff0000";
     ctx.shadowBlur = 15;
     ctx.strokeStyle = "#ff1a1a";
@@ -199,6 +212,7 @@ function draw(currentTime = 0) {
         ctx.shadowBlur = 0;
     }
     ctx.fillStyle = "#ffaaaa";
+    ctx.textAlign = "left";
     ctx.font = "20px Arial";
     ctx.fillText("Score: " + score, 20, 100);
     if (gameOver) {
@@ -236,7 +250,6 @@ function draw(currentTime = 0) {
     else if (paused) {
         ctx.fillStyle = "rgba(0,0,0,0.6)";
         ctx.fillRect(0, 0, canva.width, canva.height);
-
         ctx.fillStyle = "#ff3333";
         ctx.textAlign = "center";
         ctx.font = "40px Arial";
