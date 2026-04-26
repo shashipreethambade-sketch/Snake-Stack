@@ -7,7 +7,7 @@ while true; do
     echo "(Press Ctrl + C anytime to exit)"
     echo ""
 
-    read -r -p "ENTER USERNAME - " user
+    read -r -p "ENTER USERNAME - " user 
 
     line=$(grep "^$user:" users.txt)
 
