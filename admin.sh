@@ -115,7 +115,7 @@ fi
         clear
         echo -e "${BLUE}===== USER MENU =====${NC}"
         echo -e "${YELLOW}1. View my history${NC}"
-echo -e "${YELLOW}2. Exit${NC}"
+        echo -e "${YELLOW}2. Exit${NC}"
 
         read -p "Choose: " uchoice
 
@@ -125,7 +125,7 @@ echo -e "${YELLOW}2. Exit${NC}"
             elif [[ ! -s "history.txt" ]]; then
                 echo "No data available."
             else
-                grep "] $user |" history.txt || echo "${RED}No records found${NC}"
+                grep "] $user |" history.txt || echo -e "${RED}No records found${NC}"
             fi
             echo ""
             read -p "Press Enter..."
@@ -210,7 +210,7 @@ while true; do
       if [[ ! -f "history.txt" ]]; then
           echo -e "${RED}history.txt not found${NC}"
       elif [[ ! -s "history.txt" ]]; then
-          echo "${RED}No data available${NC}"
+          echo -e "${RED}No data available${NC}"
       else
           tail -n 10 history.txt
       fi
@@ -220,21 +220,28 @@ while true; do
         read -r -p "Enter username: " user
         user=$(echo "$user" | xargs)
         if [[ -z "$user" ]]; then
-            echo "${RED}Username cannot be empty${NC}"
+            echo -e "${RED}Username cannot be empty${NC}"
         elif [[ ! -f "history.txt" ]]; then
             echo -e "${RED}history.txt not found${NC}"
         elif [[ ! -s "history.txt" ]]; then
-            echo "${RED}No data available${NC}"
+            echo -e "${RED}No data available${NC}"
         else
-            grep "] $user |" history.txt || echo "${RED}No records found${NC}"
+            grep "] $user |" history.txt || echo -e "${RED}No records found${NC}"
         fi
     echo ""
     read -p "Press Enter to continue..."
     elif [[ "$choice" == "3" ]]; then
-        if [[ ! -f "history.txt" ]]; then
-            echo -e "${RED}history.txt not found${NC}"
-        elif [[ ! -s "history.txt" ]]; then
-            echo "${RED}No data available${NC}"
+        echo "Filter options:"
+        echo ""
+        echo "1.Full file"
+        echo "2.Timestamp"
+        read -r -p "Choose option: " choose
+        if [[ "$choose" == "1" ]]; then
+
+            if [[ ! -f "history.txt" ]]; then
+                echo -e "${RED}history.txt not found${NC}"
+            elif [[ ! -s "history.txt" ]]; then
+                echo -e "${RED}No data available${NC}"
         else
         awk -F'|' '{
             score += $2
@@ -271,9 +278,124 @@ while true; do
                 print "No valid data"
             }
         }' history.txt
-        fi
         echo ""
         read -p "Press Enter to continue..."
+        fi
+        elif [[ "$choose" == "2" ]]; then
+        echo "1.Up to timestamp"
+        echo "2.After timestamp"
+        echo "3.Between timestamps"
+        read -r -p "Choose option: " tchoose
+        if [[ "$tchoose" == "1" ]]; then
+        echo "Timestamp format: YYYY-MM-DD HH:MM:SS"
+        read -r -p "Enter timestamp: " ts
+        awk -v ts="$ts" '
+        match($0, /\[(.*?)\]/, t)
+        t[1] <= ts
+        ' history.txt | awk -F'|' '
+        {
+            score += $2
+            duration += $4
+            total++
+
+            if ($2 > max_score) max_score = $2
+            if (min_score == "" || $2 < min_score) min_score = $2
+
+            if ($3 ~ /WALL/) wall++
+            if ($3 ~ /SELF/) self++
+        }
+        END {
+            if (total > 0) {
+                printf "Total Games: %d\n", total
+                printf "Mean Score: %.2f\n", score/total
+                printf "Mean Duration: %.2f\n", duration/total
+
+                printf "Max Score: %d\n", max_score
+                printf "Min Score: %d\n", min_score
+
+                printf "Wall Deaths: %d\n", wall
+                printf "Self Deaths: %d\n", self
+                printf "Wall Death Fraction: %.2f\n", wall/total
+            } else {
+                print "No valid data"
+            }
+        }
+        '
+        elif [[ "$tchoose" == "2" ]]; then
+        echo "Timestamp format: YYYY-MM-DD HH:MM:SS"
+        read -r -p "Enter timestamp: " ts
+        awk -v ts="$ts" '
+        match($0, /\[(.*?)\]/, t)
+        t[1] > ts
+        ' history.txt | awk -F'|' '
+         {
+            score += $2
+            duration += $4
+            total++
+
+            if ($2 > max_score) max_score = $2
+            if (min_score == "" || $2 < min_score) min_score = $2
+
+            if ($3 ~ /WALL/) wall++
+            if ($3 ~ /SELF/) self++
+        }
+        END {
+            if (total > 0) {
+                printf "Total Games: %d\n", total
+                printf "Mean Score: %.2f\n", score/total
+                printf "Mean Duration: %.2f\n", duration/total
+
+                printf "Max Score: %d\n", max_score
+                printf "Min Score: %d\n", min_score
+
+                printf "Wall Deaths: %d\n", wall
+                printf "Self Deaths: %d\n", self
+                printf "Wall Death Fraction: %.2f\n", wall/total
+            } else {
+                print "No valid data"
+            }
+        }
+        '
+        elif [[ "$tchoose" == "3" ]]; then
+    echo "Timestamp format: YYYY-MM-DD HH:MM:SS"
+    read -r -p "Enter start timestamp: " ts1
+    read -r -p "Enter end timestamp: " ts2
+
+    awk -v ts1="$ts1" -v ts2="$ts2" '
+    match($0, /\[(.*?)\]/, t)
+    t[1] >= ts1 && t[1] <= ts2
+    ' history.txt | awk -F'|' '{
+        score += $2
+        duration += $4
+        total++
+
+        if ($2 > max_score) max_score = $2
+        if (min_score == "" || $2 < min_score) min_score = $2
+
+        if ($3 ~ /WALL/) wall++
+        if ($3 ~ /SELF/) self++
+    }
+    END {
+        if (total > 0) {
+            printf "Total Games: %d\n", total
+            printf "Mean Score: %.2f\n", score/total
+            printf "Mean Duration: %.2f\n", duration/total
+
+            printf "Max Score: %d\n", max_score
+            printf "Min Score: %d\n", min_score
+
+            printf "Wall Deaths: %d\n", wall
+            printf "Self Deaths: %d\n", self
+
+            printf "Wall Death Fraction: %.2f\n", wall/total
+        } else {
+            print "No valid data"
+        }
+    }'
+
+else
+    echo -e "${RED}Invalid option${NC}"
+fi
     elif [[ "$choice" == "4" ]]; then
         echo "Option 4 selected"
 
@@ -284,10 +406,10 @@ while true; do
     read -r -p "Choose option: " sort_choice
 
     if [[ ! -f "history.txt" ]]; then
-        echo "history.txt not found."
+        echo -e "${RED}history.txt not found.${NC}"
 
     elif [[ ! -s "history.txt" ]]; then
-        echo "No data available."
+        echo -e "{RED}No data available${NC}"
 
     else
         if [[ "$sort_choice" == "1" ]]; then
@@ -305,10 +427,10 @@ while true; do
         echo "Option 5 selected"
 
     if [[ ! -f "history.txt" ]]; then
-        echo "history.txt not found."
+       echo -e "${RED}history.txt not found.${NC}"
 
     elif [[ ! -s "history.txt" ]]; then
-        echo "No data available."
+        echo -e "{RED}No data available${NC}"
 
     else
         backup="history_$(date +%Y%m%d_%H%M%S).txt"
@@ -326,13 +448,14 @@ while true; do
     echo "Delete options:"
     echo "1. Delete by username"
     echo "2. Delete invalid format entries"
+    echo "3. Delete by timestamp"
     read -r -p "Choose option: " del_choice
 
     if [[ ! -f "history.txt" ]]; then
-        echo "history.txt not found."
+        echo -e "${RED}history.txt not found.${NC}"
 
     elif [[ ! -s "history.txt" ]]; then
-        echo "No data available."
+        echo -e "{RED}No data available${NC}"
 
     else
         if [[ "$del_choice" == "1" ]]; then
@@ -341,11 +464,11 @@ while true; do
 
 
             if [[ -z "$user" ]]; then
-                echo "Username cannot be empty"
+                echo -e "${RED}Username cannot be empty${NC}"
             else
                 echo ""
-                echo "Matching entries:"
-                grep "] $user |" history.txt || echo "${RED}No records found${NC}"
+                echo "Matching entries..."
+                grep "] $user |" history.txt || echo -e "${RED}No records found${NC}"
 
                 echo ""
                 read -r -p "Confirm delete? (y/n): " confirm
@@ -388,6 +511,25 @@ fi
                 echo "Cancelled."
             fi
 
+        elif [[ "$del_choice" == "3" ]]; then
+            read -r -p "Enter timestamp:" timestamp
+            if [[ -z "$timestamp" ]]; then
+                echo "timestamp cannot be empty"
+            else
+                echo ""
+                echo "Matching entries..."
+                grep "\[$timestamp\]" history.txt || echo "No records found"
+                echo ""
+                read -r -p "Confirm delete? (y/n): " confirm
+
+                if [[ "$confirm" == "y" ]]; then
+                    sed -i "\[$timestamp\]/d" history.txt
+                    echo "Entries deleted."
+                else
+                    echo "Deletion cancelled."
+                fi
+            fi
+
         else
             echo -e "${RED}Invalid option${NC}"
         fi
@@ -405,7 +547,7 @@ if [[ -z "$new_admin" || "$new_admin" == *" "* || "$new_admin" == *":"* ]]; then
     echo -e "${RED}Invalid username${NC}"
 
 elif grep -q "^${new_admin}:" users.txt; then
-    echo "User already exists"
+    echo -e "${YELLOW}User already exists${NC}"
 
 else
     read -r -s -p "Enter password: " pass
@@ -425,6 +567,6 @@ fi
         sleep 1
         echo "Reloading Admin Dashboard"
         sleep 3
-    fi
-
+        fi
+        fi
 done

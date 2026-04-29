@@ -1,3 +1,4 @@
+import utils.session
 from flask import Flask, request, jsonify, send_from_directory
 from datetime import datetime
 import os
@@ -82,5 +83,7 @@ def top_scores():
 
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5000, debug=True)
+
+    
 
 
