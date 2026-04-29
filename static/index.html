@@ -5,7 +5,7 @@
   <title>
     SNAKE GAME 🐍
   </title>
-  <link rel="stylesheet" href="static/index.css" >
+  <link rel="stylesheet" href="static/index.css">
 </head>
 
 <body>
@@ -31,7 +31,7 @@
         Red food 🔴 gives +1 score.
       </li>
       <li>
-       Orange food 🟠 gives +3 score.
+        Orange food 🟠 gives +3 score.
       </li>
       
        <li>Green food 🟢 slows the game speed for 5 sec.</li>
@@ -45,7 +45,7 @@
       <li>
         Snake dies if it collides with itself(unless immune)
       </li>
-        <li>Game speed increases as your score increases.</li>
+      <li>Game speed increases as your score increases.</li>
       <li>
         Food spawns only in empty spaces.
       </li>
@@ -73,17 +73,8 @@
     </ul>
   </div>
   <canvas id="c" width="1350" height="750"></canvas>
-  <script>
-    function startGame(e) {
-      e.preventDefault();
-      const username = document.getElementById("UNinput").value;
-      window.username = username;
-      document.querySelector(".usr").style.display = "none";
-      window.gameStarted = true;
-      window.startTime = Date.now();
-    }
-  </script>
-  <script src="static/index.js"></script>
+  <div id="countdown"></div>
+  <script src="index.js"></script>
 </body>
 
 </html>
