@@ -5,7 +5,7 @@
   <title>
     SNAKE GAME 🐍
   </title>
-  <link rel="stylesheet" href="index.css">
+  <link rel="stylesheet" href="static/index.css" >
 </head>
 
 <body>
@@ -28,13 +28,16 @@
         You cannot reverse direction instantly.
       </li>
       <li>
-        Carrot 🥕 gives +1 length.
+        Red food 🔴 gives +1 score.
       </li>
       <li>
-        orange 🟠 gives +2 length.
+       Orange food 🟠 gives +3 score.
       </li>
-      <li>
-        Green Apple 🍏 gives temporary immunity for 10 seconds.
+      
+       <li>Green food 🟢 slows the game speed for 5 sec.</li>
+         <li>Golden food ⭐ (rare) gives +5 bonus score.</li>
+         <li>
+       Cyan food 🔵 activates immunity (pass through walls & yourself temporarily)(for 5 sec).
       </li>
       <li>
         Snake dies if it hits the wall(unless immune)
@@ -42,8 +45,12 @@
       <li>
         Snake dies if it collides with itself(unless immune)
       </li>
+        <li>Game speed increases as your score increases.</li>
       <li>
         Food spawns only in empty spaces.
+      </li>
+      <li>
+        Press "p" to pause the game.
       </li>
   </div>
   <div class="usr">
@@ -76,7 +83,7 @@
       window.startTime = Date.now();
     }
   </script>
-  <script src="index.js"></script>
+  <script src="static/index.js"></script>
 </body>
 
 </html>
