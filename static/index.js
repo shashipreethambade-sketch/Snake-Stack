@@ -313,11 +313,22 @@ function draw(currentTime = 0) {
         ctx.fillStyle = "#ff9b9b";
         ctx.fillText("Time Survived: " + elapsedTime + " sec", centerX, centerY + lineGap * 4);
 
+        // Timestamp display
+        if (window.gameOverTimestamp) {
+            let timeString = window.gameOverTimestamp.toLocaleString();
+
+            ctx.fillStyle = "#ff9b9b";
+            ctx.font = fontMedium;
+            ctx.fillText(
+                "Timestamp: " + timeString, centerX, centerY + lineGap * 5);
+        }
+
         ctx.fillStyle = "#ff0000";
         ctx.shadowColor = "#ff0000";
         ctx.shadowBlur = 20;
-        ctx.fillText("Session High Score: " + sessionHighScore, centerX, centerY + lineGap * 5);
+        ctx.fillText("Session High Score: " + sessionHighScore, centerX, centerY + lineGap * 6);
         ctx.shadowBlur = 0;
+
         requestAnimationFrame(draw);
         return;
     }
