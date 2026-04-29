@@ -582,5 +582,5 @@ function draw(currentTime = 0) {
         }
         if (e.key === "p" || e.key === "P") paused = !paused;
     });
-
+}
     draw();
