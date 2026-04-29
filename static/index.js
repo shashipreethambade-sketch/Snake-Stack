@@ -4,8 +4,7 @@ const tilecount = 20;
 function resizeGame() {
 
     canva.width = window.innerWidth;
-    canva.height = window.innerHeight;
-
+    canva.height = window.innerHeight
     const gameAreaSize = Math.min(canva.width, canva.height);
 
     gridsize = Math.floor(gameAreaSize / tilecount);
@@ -17,6 +16,7 @@ function resizeGame() {
     offsetX = Math.floor((canva.width - actualGameSize) / 2);
     offsetY = Math.floor((canva.height - actualGameSize) / 2);
 }
+window.gameStarted=false;
 let accumulator = 0;
 let gridsize;
 let offsetX;
@@ -41,8 +41,9 @@ for (let i = 0; i < foodTypes.length; i++) {
 let currentFoodType = foodTypes[0];
 let food = spawnFood();
 let score = 0;
+let sessionHighScore = 0;
 let gameOver = false;
-let startTime = Date.now();
+window.startTime = 0;
 let endTime = 0;
 let changedDirection = false;
 let paused = false;
@@ -122,7 +123,8 @@ function resetGame() {
     gameOver = false;
     deathreason = "";
     rareFood = null;
-    startTime = Date.now();
+     window.startTime = Date.now();
+    window.gameStarted = true;
     endTime = 0;
 }
 
@@ -130,13 +132,14 @@ function endGame(reason) {
     gameOver = true;
     deathreason = reason;
     endTime = Date.now();
-    let duration = Math.floor((endTime - startTime) / 1000);
-
+    sessionHighScore = Math.max(sessionHighScore, score);
+    let duration = Math.floor((endTime - window.startTime) / 1000);
+    window.gameOverTimestamp = new Date();
     sendScoreToServer(score, reason, duration);
 }
 
 function update(deltaTime) {
-    if (gameOver || paused) return;
+    if (!gameStarted ||gameOver || paused) return;
     if (rareFood) {
         rareFoodTimer -= deltaTime;
         if (rareFoodTimer <= 0) {
@@ -248,13 +251,16 @@ function draw(currentTime = 0) {
     let elapsedTime;
 
     if (gameOver) {
-        elapsedTime = Math.floor((endTime - startTime) / 1000);
+        elapsedTime = Math.floor((endTime - window.startTime ) / 1000);
     }
     else {
-        elapsedTime = Math.floor((Date.now() - startTime) / 1000);
+        elapsedTime = Math.floor((Date.now() - window.startTime) / 1000);
     }
     ctx.fillStyle = "#10e855";
     ctx.fillText("Time Survived: " + elapsedTime + " sec", 20, 160);
+     ctx.font = "20px cursive";
+    ctx.fillStyle = "#d5f40c";
+    ctx.fillText("Click p to pause the game" ,20, 200)
     if (gameOver) {
         ctx.fillStyle = "rgba(0, 0, 0, 0.97)";
         ctx.fillRect(0, 0, canva.width, canva.height);
@@ -285,10 +291,19 @@ function draw(currentTime = 0) {
         ctx.fillText("Final Score: " + score, canva.width / 2, canva.height / 2 + 80);
 
         ctx.fillStyle = "#ff9090";
-        ctx.fillText("Cause: " + deathreason, canva.width / 2, canva.height / 2 + 120);
+        ctx.fillText("Cause: " + deathreason, canva.width / 2, canva.height / 2 + 160);
 
         ctx.fillStyle = "#ff9b9b";
-        ctx.fillText("Time Survived: " + elapsedTime + " sec", canva.width / 2, canva.height / 2 + 160)
+        ctx.fillText("Time Survived: " + elapsedTime + " sec", canva.width / 2, canva.height / 2 + 200);
+
+        if (window.gameOverTimestamp) {
+    let timeString = window.gameOverTimestamp.toLocaleString();
+
+    ctx.fillStyle = "#ff9b9b";
+    ctx.fillText("Timestamp: " + timeString,canva.width / 2, canva.height / 2 + 240);
+}
+    ctx.fillStyle = "#ffb3b3";
+    ctx.fillText("Session High Score: " + sessionHighScore,canva.width / 2, canva.height / 2 + 120);
     }
     else if (paused) {
         ctx.fillStyle = "rgba(0,0,0,0.6)";
@@ -297,6 +312,7 @@ function draw(currentTime = 0) {
         ctx.textAlign = "center";
         ctx.font = "40px Arial";
         ctx.fillText("PAUSED", canva.width / 2, canva.height / 2);
+        ctx.fillText("Click p to resume the game", canva.width / 2, canva.height /2 + 40 )
     }
     let deltaTime = currentTime - lastTime;
     lastTime = currentTime;

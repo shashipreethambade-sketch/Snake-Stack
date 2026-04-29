@@ -72,6 +72,8 @@ function startGame(e) {
     const username = document.getElementById("UNinput").value;
     window.username = username;
     document.querySelector(".usr").style.display = "none";
+     window.gameStarted = true;
+     window.startTime = Date.now();
 }
 </script>
   <script src="index.js"></script>
