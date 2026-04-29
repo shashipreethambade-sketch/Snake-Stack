@@ -2,20 +2,18 @@ const canva = document.getElementById("c");
 const ctx = canva.getContext("2d");
 const tilecount = 20;
 function resizeGame() {
-    // 1. Set canvas size to current screen
+
     canva.width = window.innerWidth;
     canva.height = window.innerHeight;
 
-    // 2. Find maximum square that fits
     const gameAreaSize = Math.min(canva.width, canva.height);
 
-    // 3. Compute tile size
     gridsize = Math.floor(gameAreaSize / tilecount);
 
-    // 4. Compute actual game size
+
     const actualGameSize = gridsize * tilecount;
 
-    // 5. Center the game
+
     offsetX = Math.floor((canva.width - actualGameSize) / 2);
     offsetY = Math.floor((canva.height - actualGameSize) / 2);
 }
