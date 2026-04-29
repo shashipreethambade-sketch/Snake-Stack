@@ -311,6 +311,24 @@ function draw(currentTime = 0) {
     requestAnimationFrame(draw);
 }
 
+function sendScoreToServer(score, cause, duration) {
+    fetch("/save_score", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            name: window.username,
+            score: score,
+            cause: cause,
+            duration: duration
+        })
+    })
+    .then(res => res.json())
+    .then(data => console.log("Saved:", data))
+    .catch(err => console.error("Error:", err));
+}
+
 resizeGame(); // run once at start
 window.addEventListener("resize", resizeGame); // run on resize
 
