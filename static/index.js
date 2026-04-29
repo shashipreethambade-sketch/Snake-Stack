@@ -18,6 +18,7 @@ function resizeGame() {
     offsetY = Math.floor((canva.height - actualGameSize) / 2);
 }
 let accumulator = 0;
+let prevSnake = [];
 let gridsize;
 let offsetX;
 let offsetY;
@@ -136,6 +137,7 @@ function endGame(reason) {
 }
 
 function update(deltaTime) {
+    prevSnake = snake.map(p => ({ x: p.x, y: p.y }));
     if (gameOver || paused) return;
     if (rareFood) {
         rareFoodTimer -= deltaTime;
