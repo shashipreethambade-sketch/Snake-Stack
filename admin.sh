@@ -23,20 +23,19 @@ while true; do
         break   # go to login
     elif [[ "$opt" == "2" ]]; then
     read -p "Enter new username: " new_user
-    new_user=$(echo "$new_user" | xargs)
+    new_user=$(echo "$new_user" | xargs) # xargs removes leading and trailing whitespace
 
-    # validation
     if [[ -z "$new_user" || "$new_user" == *" "* || "$new_user" == *":"* ]]; then
         echo -e "${RED}Invalid username (no spaces or ':' allowed)${NC}"
         sleep 2
 
-    elif grep -q "^$new_user:" users.txt; then
+    elif grep -q "^$new_user:" users.txt; then # ^$new_user: goes to the start of the line so partial matches don't count
         echo -e "${RED}Username already exists${NC}"
         sleep 2
 
     else
         while true; do
-    read -s -p "Enter password: " new_pass
+    read -s -p "Enter password: " new_pass # -s hides input while typing
     echo ""
     read -s -p "Confirm password: " confirm_pass
     echo ""
@@ -71,7 +70,7 @@ while true; do
     read -r -p "ENTER USERNAME - " user
     user=$(echo "$user" | xargs)
 
-    line=$(grep "^${user}:" users.txt)
+    line=$(grep "^${user}:" users.txt) # finds the full line for this user
 
     if [ -z "$line" ]; then
     echo ""
@@ -89,12 +88,12 @@ while true; do
     else
         echo -e "${RED}Invalid option${NC}"
         sleep 3
-        continue   # 👈 ADD THIS
+        continue
     fi
 fi
 
-    stored_pass=$(echo "$line" | cut -d ':' -f2)
-    role=$(echo "$line" | cut -d ':' -f3 | tr -d '\r')
+    stored_pass=$(echo "$line" | cut -d ':' -f2) # extracts the second field (password) using : as delimiter
+    role=$(echo "$line" | cut -d ':' -f3 | tr -d '\r') # tr -d '\r' is required if edited in windows(google)
 
     while true; do
         clear
@@ -125,7 +124,7 @@ fi
             elif [[ ! -s "history.txt" ]]; then
                 echo "No data available."
             else
-                grep "] $user |" history.txt || echo -e "${RED}No records found${NC}"
+                grep "] $user |" history.txt || echo -e "${RED}No records found${NC}" # "] $user |" matches the specific format so partial username matches don't appear
             fi
             echo ""
             read -p "Press Enter..."
@@ -141,7 +140,7 @@ fi
         elif [[ "$role" == "admin" ]]; then
             echo -e "${GREEN}Welcome admin $user${NC}"
             sleep 1
-            break 2
+            break 2 # break 2 exits both this while loop and the outer login while loop at also
         else
             echo -e "${RED}Unknown role${NC}"
             sleep 2
@@ -183,6 +182,7 @@ done
 while true; do
     clear
     if [[ -f history.txt ]]; then
+        # extracts usernames from history.txt and register any that don't exist in users.txt yet with default as a password.
         awk -F'] ' '{print $2}' history.txt | cut -d '|' -f1 | sed 's/^ *//;s/ *$//' | while read u; do
             if [[ -n "$u" ]] && ! grep -q "^$u:" users.txt; then
                 echo "$u:default:user" >> users.txt
@@ -243,6 +243,7 @@ while true; do
             elif [[ ! -s "history.txt" ]]; then
                 echo -e "${RED}No data available${NC}"
         else
+        # awk reads the whole file at once and accumulates stats, then prints them all in the ned block
         awk -F'|' '{
             score += $2
             duration += $4
@@ -290,6 +291,7 @@ while true; do
         if [[ "$tchoose" == "1" ]]; then
         echo "Timestamp format: YYYY-MM-DD HH:MM:SS"
         read -r -p "Enter timestamp: " ts
+        # match(...) pulls the timestamp out of brackets, then t[1] <= ts filters lines
         awk -v ts="$ts" '
         match($0, /\[(.*?)\]/, t)
         t[1] <= ts
@@ -414,9 +416,9 @@ fi
 
     else
         if [[ "$sort_choice" == "1" ]]; then
-            sort -t '|' -k1 history.txt
+            sort -t '|' -k1 history.txt # sort on the first field (name)
         elif [[ "$sort_choice" == "2" ]]; then
-            sort -t '|' -k2 -n history.txt
+            sort -t '|' -k2 -n history.txt # -n sorts numerically so 10 comes after 9, not after 1
         else
             sort history.txt
         fi
@@ -434,9 +436,9 @@ fi
         echo -e "${RED}No data available${NC}"
 
     else
-        backup="history_$(date +%Y%m%d_%H%M%S).txt"
+        backup="history_$(date +%Y%m%d_%H%M%S).txt" # timestamped filenames so backups don't overrwrite each other
         cp history.txt "$backup"
-        tail -n 10 history.txt > temp.txt
+        tail -n 10 history.txt > temp.txt # keeps only the last 10 lines
         mv temp.txt history.txt
 
         echo -e "${GREEN}✔ Log rotated successfully${NC}"
@@ -476,7 +478,7 @@ fi
 
                 if [[ "$confirm" == "y" ]]; then
 
-    line=$(grep -m 1 "^${user}:" users.txt)
+    line=$(grep -m 1 "^${user}:" users.txt) # -m 1 stops after the first match
 
     if [[ -z "$line" ]]; then
         echo -e "${RED}User not found in users.txt${NC}"
@@ -486,10 +488,7 @@ fi
         if [[ "$role" == "admin" ]]; then
             echo -e "${RED}Cannot delete admin user${NC}"
         else
-            # delete from history
-            sed -i "/] $user |/d" history.txt
-
-            # delete from users
+            sed -i "/] $user |/d" history.txt # -i edits the file in place and /d deletes matching lines
             sed -i "/^$user:/d" users.txt
 
             echo -e "${GREEN}User and all records deleted${NC}"
@@ -506,7 +505,7 @@ fi
             read -r -p "Confirm delete invalid entries? (y/n): " confirm
 
             if [[ "$confirm" == "y" ]]; then
-                sed -i '/^\[[0-9]\{4\}-/!d' history.txt
+                sed -i '/^\[[0-9]\{4\}-/!d' history.txt # keep only lines starting with [YYYY-, deletnig everything else
                 echo "Invalid entries removed."
             else
                 echo "Cancelled."
