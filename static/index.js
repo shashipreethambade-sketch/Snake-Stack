@@ -7,10 +7,10 @@ function resizeGame() {
     canva.height = window.innerHeight
     const safeMargin = 45;
     const gameAreaSize = Math.min(canva.width, canva.height) - safeMargin;
-    gridsize = Math.max(10, Math.floor(gameAreaSize / tilecount));
+    gridsize = Math.max(10, Math.floor(gameAreaSize / tilecount)); // minimum 10px per tile so it doesn't collapse on tiny screens
     const actualGameSize = gridsize * tilecount;
-    offsetX = Math.floor((canva.width - actualGameSize) / 2);
-    offsetY = Math.floor((canva.height - actualGameSize + 30) / 2);
+    offsetX = Math.floor((canva.width - actualGameSize) / 2); // centers the grid horizontally
+    offsetY = Math.floor((canva.height - actualGameSize + 30) / 2); // slight upward shift for visual balance
     fontSmall = `${Math.floor(gridsize * 0.7)}px Arial`;
     fontMedium = `${Math.floor(gridsize * 0.9)}px Arial`;
     fontLarge = `${Math.floor(gridsize * 1.8)}px Arial`;
@@ -18,16 +18,16 @@ function resizeGame() {
 }
 window.gameStarted = false;
 let fontSmall, fontMedium, fontLarge, fontHuge;
-let accumulator = 0;
-let immunityGrace = false;
+let accumulator = 0; // tracks leftover time between frames for the fixed-timestep loop
+let immunityGrace = false; // true when immunity just expired but the snake is still physically overlapping itself — stops instant death on expiry
 let gridsize;
 let offsetX;
 let offsetY;
-let totalWeight = 0;
+let totalWeight = 0; // sum of all food weights, used for weighted random selection
 let snake = [{ x: 5, y: 5 }];
-let prevSnake = snake.map(p => ({ x: p.x, y: p.y }));
-let dx = 1, dy = 0;
-let nextDx = 1, nextDy = 0;
+let prevSnake = snake.map(p => ({ x: p.x, y: p.y })); // snapshot of positions from the previous tick, used for smooth interpolation between frames
+let dx = 1, dy = 0; // current direction being applied this tick
+let nextDx = 1, nextDy = 0; // direction from the last keypress, applied next tick
 let rareFood = null;
 let rareFoodTimer = 0;
 let foodTypes = [
@@ -36,7 +36,7 @@ let foodTypes = [
     { color: "#00ffff", value: 0, weight: 2, special: "immunity" },
     { color: "#62ff62", value: 1, weight: 1, special: "slow" }
 ];
-for (let i = 0; i < foodTypes.length; i++) totalWeight += foodTypes[i].weight;
+for (let i = 0; i < foodTypes.length; i++) totalWeight += foodTypes[i].weight; // sum so getFood() doesn't recalculate everytime
 
 let currentFoodType = foodTypes[0];
 let food = spawnFood();
@@ -45,14 +45,14 @@ let sessionHighScore = 0;
 let gameOver = false;
 window.startTime = 0;
 let endTime = 0;
-let changedDirection = false;
+let changedDirection = false; // blocks a second direction change in the same tick so the snake can't reverse into itself with two fast keypresses
 let paused = false;
 let pauseStartTime = 0;
 let lastTime = performance.now();
-let gameSpeed = 150;
+let gameSpeed = 150; // milliseconds per game tick
 let slowActive = false;
 let slowTimer = 0;
-let normalSpeed = 150;
+let normalSpeed = 150; // stored separately so slow food can restore the correct speed after it wears off
 let deathreason = "";
 let immunityActive = false;
 let immunityTimer = 0;
@@ -89,7 +89,7 @@ function startCountdown() {
         } else {
             countdown.style.display = "none";
             window.gameStarted = true;
-            window.startTime = Date.now();
+            window.startTime = Date.now(); // reset startTime here so the countdown doesn't count toward game time
             window.gameStarted = true;
             return;
         }
@@ -101,6 +101,7 @@ function startCountdown() {
     timer();
 }
 
+// weighted random food -> higher weight = more likely to be chosen
 function getFood() {
     let rand = Math.random() * totalWeight;
     let sum = 0;
@@ -125,7 +126,7 @@ function spawnFood() {
         if (!overlap) break;
     }
     currentFoodType = getFood();
-    if (Math.random() < 1 / 50 && rareFood === null) {
+    if (Math.random() < 1 / 50 && rareFood === null) { // 2% chance to also spawn rare food, only one at a time
         let newRare;
         while (true) {
             newRare = {
@@ -136,7 +137,7 @@ function spawnFood() {
             for (let i = 0; i < snake.length; i++) {
                 if (snake[i].x === newRare.x && snake[i].y === newRare.y) { overlap = true; break; }
             }
-            if (newRare.x === newFood.x && newRare.y === newFood.y) overlap = true;
+            if (newRare.x === newFood.x && newRare.y === newFood.y) overlap = true; // also can't spawn on the regular food
             if (!overlap) break;
         }
         rareFood = newRare;
@@ -175,11 +176,11 @@ function endGame(reason) {
     let duration = Math.floor((endTime - window.startTime) / 1000);
     accumulator = 0;
     window.gameOverTimestamp = new Date();
-    try { sendScoreToServer(score, reason, duration); } catch (e) { }
+    try { sendScoreToServer(score, reason, duration); } catch (e) { } // wrapped in try-catch so a missing/broken server doesn't crash the game loop
 }
 
 function update(deltaTime) {
-    prevSnake = snake.map(p => ({ x: p.x, y: p.y }));
+    prevSnake = snake.map(p => ({ x: p.x, y: p.y })); // save positions before moving so draw() can interpolate smoothly
     if (!gameStarted || gameOver || paused) return;
 
     if (rareFood) {
@@ -197,10 +198,11 @@ function update(deltaTime) {
         immunityTimer -= deltaTime;
         if (immunityTimer <= 0) {
             immunityActive = false;
+            // check if the snake is sitting on top of itself the moment immunity ends
             let head = snake[0];
             for (let i = 1; i < snake.length; i++) {
                 if (snake[i].x === head.x && snake[i].y === head.y) {
-                    immunityGrace = true;
+                    immunityGrace = true; // give it a grace period so it doesn't instantly die just for being overlapped
                     break;
                 }
             }
@@ -208,11 +210,12 @@ function update(deltaTime) {
     }
 
     changedDirection = false;
-    dx = nextDx;
+    dx = nextDx; // apply the buffered direction now
     dy = nextDy;
 
     const head = { x: snake[0].x + dx, y: snake[0].y + dy };
 
+    // wall checks — immunity warps the snake to the other side instead of killing it
     if (head.x < 0) {
         if (immunityActive) head.x = tilecount - 1;
         else if (!immunityGrace) {
@@ -262,7 +265,7 @@ function update(deltaTime) {
         }
     }
 
-    snake.unshift(head);
+    snake.unshift(head); // add new head to the front
 
     if (head.x === food.x && head.y === food.y) {
         if (currentFoodType.special === "slow") {
@@ -277,12 +280,13 @@ function update(deltaTime) {
             score += currentFoodType.value;
         }
         food = spawnFood();
+        // snake grows automatically because we don't pop the tail when food is eaten
         if (score > 0 && score % 5 === 0 && !slowActive) {
-            normalSpeed = Math.max(50, normalSpeed - 5);
+            normalSpeed = Math.max(50, normalSpeed - 5); // speed up every 5 points, floor at 50ms
             gameSpeed = normalSpeed;
         }
     } else {
-        snake.pop();
+        snake.pop(); // remove tail so only the head moved — snake stays same length
     }
 
     if (rareFood && head.x === rareFood.x && head.y === rareFood.y) {
@@ -300,7 +304,7 @@ function update(deltaTime) {
             }
         }
 
-        // if no longer overlapping → disable grace
+        // if no longer overlapping -> disable grace
         if (!overlap) {
             immunityGrace = false;
         }
@@ -310,7 +314,9 @@ function update(deltaTime) {
 function draw(currentTime = 0) {
     let elapsedTime = gameOver
         ? Math.floor((endTime - startTime) / 1000)
-        : Math.floor((Date.now() - startTime) / 1000);
+        : paused
+            ? Math.floor((pauseStartTime - startTime) / 1000) // freeze display at the moment pause was pressed
+            : Math.floor((Date.now() - startTime) / 1000);
 
 
     if (gameOver) {
@@ -353,7 +359,6 @@ function draw(currentTime = 0) {
         ctx.fillStyle = "#ff9b9b";
         ctx.fillText("Time Survived: " + elapsedTime + " sec", centerX, centerY + lineGap * 4);
 
-        // Timestamp display
         if (window.gameOverTimestamp) {
             let timeString = window.gameOverTimestamp.toLocaleString();
 
@@ -398,13 +403,15 @@ function draw(currentTime = 0) {
         deltaTime = currentTime - lastTime;
         lastTime = currentTime;
         if (deltaTime > 100) {
-            deltaTime = 16;
+            deltaTime = 16; // decreasing huge spikes so the snake doesn't teleport
         }
     }
 
     if (!paused) {
         accumulator += deltaTime;
 
+        // fixed timestep loop — runs as many game ticks as the elapsed time allows
+        // keeps game logic independent of frame rate
         while (accumulator >= gameSpeed) {
             update(gameSpeed);
             accumulator -= gameSpeed;
@@ -417,11 +424,14 @@ function draw(currentTime = 0) {
         return;
     }
 
+    // how far between the previous tick and the next tick (0 to 1)
+    // used to interpolate snake position so movement looks smooth even at low tick rates
+    // it does not prevent input slowed by tickspeed
     let alpha = accumulator / gameSpeed;
 
     snake.forEach((part, index) => {
-        const prev = prevSnake[index] || part;
-        const x = prev.x + (part.x - prev.x) * alpha;
+        const prev = prevSnake[index] || part; // fallback to current position if prevsnake doesn't have this segment yet(snake just now grew)
+        const x = prev.x + (part.x - prev.x) * alpha; // gradient between last and current position
         const y = prev.y + (part.y - prev.y) * alpha;
 
         if (immunityActive) {
@@ -439,8 +449,9 @@ function draw(currentTime = 0) {
         ctx.shadowBlur = 0;
     });
 
+    // pulsing glow on food using sin wave giving a smooth oscillation between 0 and 12
     let pulse = Math.abs(Math.sin(currentTime * 0.005)) * 12;
-    if (currentFoodType.special === "slow") pulse *= 1.8;
+    if (currentFoodType.special === "slow") pulse *= 1.8; // slow food pulses more to stand out
     ctx.shadowColor = currentFoodType.color;
     ctx.shadowBlur = pulse;
     ctx.fillStyle = currentFoodType.color;
@@ -454,7 +465,7 @@ function draw(currentTime = 0) {
     ctx.shadowBlur = 0;
 
     if (rareFood) {
-        let pulse2 = Math.abs(Math.sin(currentTime * 0.01)) * 20;
+        let pulse2 = Math.abs(Math.sin(currentTime * 0.01)) * 20; // faster pulse to show urgency
         ctx.shadowColor = "#ffd700";
         ctx.shadowBlur = pulse2;
         ctx.fillStyle = "#d4ff00";
@@ -531,7 +542,7 @@ resizeGame();
 window.addEventListener("resize", resizeGame);
 
 document.addEventListener("keydown", (e) => {
-    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) e.preventDefault();
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) e.preventDefault(); // stop arrow keys from scrolling the page
 
     if (gameOver) {
         if (e.key === "r" || e.key === "R") resetGame();
@@ -541,9 +552,9 @@ document.addEventListener("keydown", (e) => {
         if (e.key === "p" || e.key === "P") paused = false;
         return;
     }
-    if (changedDirection) return;
+    if (changedDirection) return; // only one direction change allowed per tick
 
-    if ((e.key === "ArrowUp" || e.key === "w" || e.key === "W") && dy !== 1) {
+    if ((e.key === "ArrowUp" || e.key === "w" || e.key === "W") && dy !== 1) { // dy !== 1 prevents reversing directly into the snake's body
         nextDx = 0;
         nextDy = -1;
         changedDirection = true;
@@ -568,7 +579,7 @@ document.addEventListener("keydown", (e) => {
         if (paused) {
             pauseStartTime = Date.now();
         } else {
-            window.startTime += (Date.now() - pauseStartTime);
+            window.startTime += (Date.now() - pauseStartTime); // move startTime forward by however long we were paused so elapsed time stays accurate
         }
         return;
     }
