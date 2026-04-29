@@ -57,6 +57,7 @@ let normalSpeed = 150; // stored separately so slow food can restore the correct
 let deathreason = "";
 let immunityActive = false;
 let immunityTimer = 0;
+let elapsedAtPause = 0;
 const IMMUNITY_DURATION = 5000;
 
 let skull = new Image();
@@ -316,7 +317,9 @@ function update(deltaTime) {
 function draw(currentTime = 0) {
     let elapsedTime = gameOver
         ? Math.floor((endTime - startTime - totalPausedMs) / 1000)
-        : Math.floor((Date.now() - startTime - totalPausedMs) / 1000);
+        : paused
+            ? elapsedAtPause
+            : Math.floor((Date.now() - startTime - totalPausedMs) / 1000);
 
 
     if (gameOver) {
@@ -548,7 +551,10 @@ document.addEventListener("keydown", (e) => {
         return;
     }
     if (paused) {
-        if (e.key === "p" || e.key === "P") paused = false;
+        if (e.key === "p" || e.key === "P") {
+            paused = false;
+            totalPausedMs += Date.now() - pauseStartTime;
+        }
         return;
     }
     if (changedDirection) return; // only one direction change allowed per tick
@@ -574,15 +580,11 @@ document.addEventListener("keydown", (e) => {
         changedDirection = true;
     }
     if (e.key === "p" || e.key === "P") {
-        paused = !paused;
-        if (paused) {
-            pauseStartTime = Date.now();
-        } else {
-            totalPausedMs += Date.now() - pauseStartTime; // accumulate total pauased duration so elapsed time stays accurate
-        }
+        paused = true;
+        pauseStartTime = Date.now();
+        elapsedAtPause = Math.floor((Date.now() - window.startTime - totalPausedMs) / 1000);
         return;
     }
-}
-);
+});
 
 draw();
