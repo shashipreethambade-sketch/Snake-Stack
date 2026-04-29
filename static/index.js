@@ -12,7 +12,7 @@ function resizeGame() {
     offsetX = Math.floor((canva.width - actualGameSize) / 2);
     offsetY = Math.floor((canva.height - actualGameSize + 30) / 2);
     fontSmall = `${Math.floor(gridsize * 0.7)}px Arial`;
-    fontMedium = `${Math.floor(gridsize * 1.1)}px Arial`;
+    fontMedium = `${Math.floor(gridsize * 0.9)}px Arial`;
     fontLarge = `${Math.floor(gridsize * 1.8)}px Arial`;
     fontHuge = `bold ${Math.floor(gridsize * 3)}px Impact`;
 }
@@ -32,7 +32,7 @@ let rareFood = null;
 let rareFoodTimer = 0;
 let foodTypes = [
     { color: "#f83535", value: 1, weight: 28 },
-    { color: "#ffaa00", value: 3, weight: 4 },
+    { color: "#ff7700", value: 3, weight: 4 },
     { color: "#00ffff", value: 0, weight: 2, special: "immunity" },
     { color: "#62ff62", value: 1, weight: 1, special: "slow" }
 ];
@@ -60,6 +60,46 @@ const IMMUNITY_DURATION = 5000;
 
 let skull = new Image();
 skull.src = "skull.png";
+
+function startGame(e) {
+    e.preventDefault();
+    const username = document.getElementById("UNinput").value;
+    window.username = username;
+    document.querySelector(".usr").style.display = "none";
+    window.startTime = Date.now();
+    window.scrollTo({
+        top: document.body.scrollHeight,
+        behavior: "smooth"
+    });
+    startCountdown();
+}
+
+function startCountdown() {
+    const countdown = document.getElementById("countdown");
+
+    countdown.style.display = "flex";
+
+    let count = 3;
+
+    function timer() {
+        if (count > 0) {
+            countdown.textContent = count;
+        } else if (count === 0) {
+            countdown.textContent = "GO!";
+        } else {
+            countdown.style.display = "none";
+            window.gameStarted = true;
+            window.startTime = Date.now();
+            window.gameStarted = true;
+            return;
+        }
+
+        count--;
+        setTimeout(timer, 1000);
+    }
+
+    timer();
+}
 
 function getFood() {
     let rand = Math.random() * totalWeight;
@@ -283,11 +323,11 @@ function draw(currentTime = 0) {
 
         let skullSize = gridsize * 14;
         let centerX = canva.width / 2;
-        let centerY = canva.height / 2;
+        let centerY = canva.height / 2 - gridsize * 2;
         ctx.drawImage(
             skull,
             centerX - skullSize / 2,
-            centerY - skullSize / 2,
+            centerY - skullSize / 2 + gridsize * 2,
             skullSize,
             skullSize
         );
@@ -417,7 +457,7 @@ function draw(currentTime = 0) {
         let pulse2 = Math.abs(Math.sin(currentTime * 0.01)) * 20;
         ctx.shadowColor = "#ffd700";
         ctx.shadowBlur = pulse2;
-        ctx.fillStyle = "#ffd700";
+        ctx.fillStyle = "#d4ff00";
         ctx.beginPath();
         ctx.arc(
             offsetX + rareFood.x * gridsize + gridsize / 2,

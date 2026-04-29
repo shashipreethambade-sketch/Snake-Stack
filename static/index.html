@@ -66,16 +66,7 @@
     </ul>
   </div>
   <canvas id="c" width="1350" height="750"></canvas>
-  <script>
-    function startGame(e) {
-      e.preventDefault();
-      const username = document.getElementById("UNinput").value;
-      window.username = username;
-      document.querySelector(".usr").style.display = "none";
-      window.gameStarted = true;
-      window.startTime = Date.now();
-    }
-  </script>
+  <div id="countdown"></div>
   <script src="index.js"></script>
 </body>
 
