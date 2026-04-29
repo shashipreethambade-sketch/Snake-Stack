@@ -4,13 +4,14 @@ const tilecount = 20;
 
 function resizeGame() {
     canva.width = window.innerWidth;
-    canva.height = window.innerHeight;
+    canva.height = window.innerHeight
     const gameAreaSize = Math.min(canva.width, canva.height);
     gridsize = Math.floor(gameAreaSize / tilecount);
     const actualGameSize = gridsize * tilecount;
     offsetX = Math.floor((canva.width - actualGameSize) / 2);
     offsetY = Math.floor((canva.height - actualGameSize) / 2);
 }
+window.gameStarted = false;
 
 let accumulator = 0;
 let immunityGrace = false;
@@ -35,8 +36,9 @@ for (let i = 0; i < foodTypes.length; i++) totalWeight += foodTypes[i].weight;
 let currentFoodType = foodTypes[0];
 let food = spawnFood();
 let score = 0;
+let sessionHighScore = 0;
 let gameOver = false;
-let startTime = Date.now();
+window.startTime = 0;
 let endTime = 0;
 let changedDirection = false;
 let paused = false;
@@ -106,7 +108,8 @@ function resetGame() {
     gameOver = false;
     deathreason = "";
     rareFood = null;
-    startTime = Date.now();
+    window.startTime = Date.now();
+    window.gameStarted = true;
     endTime = 0;
     prevSnake = snake.map(p => ({ x: p.x, y: p.y }));
     accumulator = 0;
@@ -122,14 +125,16 @@ function endGame(reason) {
     gameOver = true;
     deathreason = reason;
     endTime = Date.now();
-    let duration = Math.floor((endTime - startTime) / 1000);
+    sessionHighScore = Math.max(sessionHighScore, score);
+    let duration = Math.floor((endTime - window.startTime) / 1000);
     accumulator = 0;
+    window.gameOverTimestamp = new Date();
     try { sendScoreToServer(score, reason, duration); } catch (e) { }
 }
 
 function update(deltaTime) {
     prevSnake = snake.map(p => ({ x: p.x, y: p.y }));
-    if (gameOver || paused) return;
+    if (!gameStarted || gameOver || paused) return;
 
     if (rareFood) {
         rareFoodTimer -= deltaTime;
@@ -407,7 +412,14 @@ function draw(currentTime = 0) {
     ctx.textAlign = "left";
     ctx.font = "30px Arial";
     ctx.fillText("Score: " + score, 20, 100);
+    let elapsedTime;
 
+    if (gameOver) {
+        elapsedTime = Math.floor((endTime - window.startTime) / 1000);
+    }
+    else {
+        elapsedTime = Math.floor((Date.now() - window.startTime) / 1000);
+    }
     ctx.fillStyle = "#10e855";
     ctx.fillText("Time: " + elapsedTime + " sec", 20, 140);
 
@@ -417,58 +429,158 @@ function draw(currentTime = 0) {
         ctx.shadowColor = "#00ffff";
         ctx.shadowBlur = 10;
         ctx.fillText("🛡 IMMUNITY: " + remaining + "s", 20, 180);
-        ctx.shadowBlur = 0;
+        ctx.fillText("Time Survived: " + elapsedTime + " sec", 20, 160);
+        ctx.font = "20px cursive";
+        ctx.fillStyle = "#d5f40c";
+        ctx.fillText("Click p to pause the game", 20, 200)
+        if (gameOver) {
+            ctx.fillStyle = "rgba(0, 0, 0, 0.97)";
+            ctx.fillRect(0, 0, canva.width, canva.height);
+
+            ctx.filter = "blur(1px)";
+            ctx.globalAlpha = 0.55;
+            ctx.drawImage(skull, canva.width / 2 - 250, canva.height / 2 - 250, 500, 500);
+            ctx.globalAlpha = 1;
+            ctx.filter = "none";
+
+            ctx.textAlign = "center";
+            ctx.font = "Bold 150px Impact";
+
+            ctx.fillStyle = "#660000";
+            ctx.shadowBlur = 25;
+            ctx.shadowColor = "#ff0000";
+            ctx.fillText("GAME OVER", canva.width / 2 + 5, canva.height / 2 + 3);
+            ctx.shadowBlur = 0;
+        }
+
+        if (slowActive) {
+            let remaining = Math.ceil(slowTimer / 1000);
+            ctx.fillStyle = "#62ff62";
+            ctx.shadowColor = "#62ff62";
+            ctx.shadowBlur = 10;
+            ctx.fillText("🐢 SLOW: " + remaining + "s", 20, immunityActive ? 220 : 180);
+            ctx.shadowBlur = 0;
+
+            ctx.fillStyle = "#ff1a1a";
+            ctx.fillText("GAME OVER", canva.width / 2, canva.height / 2);
+
+            ctx.fillStyle = "#ff9191";
+            ctx.font = "bold 28px Arial";
+            ctx.fillText("Press R to Restart", canva.width / 2, canva.height / 2 + 40);
+
+            ctx.fillStyle = "#ff9b9b";
+            ctx.fillText("Final Score: " + score, canva.width / 2, canva.height / 2 + 80);
+
+            ctx.fillStyle = "#ff9090";
+            ctx.fillText("Cause: " + deathreason, canva.width / 2, canva.height / 2 + 160);
+
+            ctx.fillStyle = "#ff9b9b";
+            ctx.fillText("Time Survived: " + elapsedTime + " sec", canva.width / 2, canva.height / 2 + 200);
+
+            if (window.gameOverTimestamp) {
+                let timeString = window.gameOverTimestamp.toLocaleString();
+
+                ctx.fillStyle = "#ff9b9b";
+                ctx.fillText("Timestamp: " + timeString, canva.width / 2, canva.height / 2 + 240);
+            }
+            ctx.fillStyle = "#ffb3b3";
+            ctx.fillText("Session High Score: " + sessionHighScore, canva.width / 2, canva.height / 2 + 120);
+        }
+        else if (paused) {
+            ctx.fillStyle = "rgba(0,0,0,0.6)";
+            ctx.fillRect(0, 0, canva.width, canva.height);
+            ctx.fillStyle = "#ff3333";
+            ctx.textAlign = "center";
+            ctx.font = "40px Arial";
+            ctx.fillText("PAUSED", canva.width / 2, canva.height / 2);
+            ctx.fillText("Click p to resume the game", canva.width / 2, canva.height / 2 + 40)
+        }
+        let deltaTime = currentTime - lastTime;
+        lastTime = currentTime;
+
+        accumulator += deltaTime;
+
+        while (accumulator >= gameSpeed) {
+            update(gameSpeed);
+            accumulator -= gameSpeed;
+        }
+
+        requestAnimationFrame(draw);
     }
 
-    if (slowActive) {
-        let remaining = Math.ceil(slowTimer / 1000);
-        ctx.fillStyle = "#62ff62";
-        ctx.shadowColor = "#62ff62";
-        ctx.shadowBlur = 10;
-        ctx.fillText("🐢 SLOW: " + remaining + "s", 20, immunityActive ? 220 : 180);
-        ctx.shadowBlur = 0;
+    function sendScoreToServer(score, cause, duration) {
+        fetch("/save_score", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                name: window.username,
+                score: score,
+                cause: cause,
+                duration: duration
+            })
+        })
+            .then(res => res.json())
+            .then(data => console.log("Saved:", data))
+            .catch(err => console.error("Error:", err));
     }
 
-    requestAnimationFrame(draw);
-}
+    function sendScoreToServer(score, cause, duration) {
+        fetch("/save_score", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                name: window.username,
+                score: score,
+                cause: cause,
+                duration: duration
+            })
+        })
+            .then(res => res.json())
+            .then(data => console.log("Saved:", data))
+            .catch(err => console.error("Error:", err));
+    }
 
-resizeGame();
-window.addEventListener("resize", resizeGame);
+    resizeGame();
+    window.addEventListener("resize", resizeGame);
 
-document.addEventListener("keydown", (e) => {
-    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) e.preventDefault();
+    document.addEventListener("keydown", (e) => {
+        if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) e.preventDefault();
 
-    if (gameOver) {
-        if (e.key === "r" || e.key === "R") resetGame();
-        return;
-    }
-    if (paused) {
-        if (e.key === "p" || e.key === "P") paused = false;
-        return;
-    }
-    if (changedDirection) return;
+        if (gameOver) {
+            if (e.key === "r" || e.key === "R") resetGame();
+            return;
+        }
+        if (paused) {
+            if (e.key === "p" || e.key === "P") paused = false;
+            return;
+        }
+        if (changedDirection) return;
 
-    if ((e.key === "ArrowUp" || e.key === "w" || e.key === "W") && dy !== 1) {
-        nextDx = 0;
-        nextDy = -1;
-        changedDirection = true;
-    }
-    if ((e.key === "ArrowDown" || e.key === "s" || e.key === "S") && dy !== -1) {
-        nextDx = 0;
-        nextDy = 1;
-        changedDirection = true;
-    }
-    if ((e.key === "ArrowLeft" || e.key === "a" || e.key === "A") && dx !== 1) {
-        nextDx = -1;
-        nextDy = 0;
-        changedDirection = true;
-    }
-    if ((e.key === "ArrowRight" || e.key === "d" || e.key === "D") && dx !== -1) {
-        nextDx = 1;
-        nextDy = 0;
-        changedDirection = true;
-    }
-    if (e.key === "p" || e.key === "P") paused = !paused;
-});
+        if ((e.key === "ArrowUp" || e.key === "w" || e.key === "W") && dy !== 1) {
+            nextDx = 0;
+            nextDy = -1;
+            changedDirection = true;
+        }
+        if ((e.key === "ArrowDown" || e.key === "s" || e.key === "S") && dy !== -1) {
+            nextDx = 0;
+            nextDy = 1;
+            changedDirection = true;
+        }
+        if ((e.key === "ArrowLeft" || e.key === "a" || e.key === "A") && dx !== 1) {
+            nextDx = -1;
+            nextDy = 0;
+            changedDirection = true;
+        }
+        if ((e.key === "ArrowRight" || e.key === "d" || e.key === "D") && dx !== -1) {
+            nextDx = 1;
+            nextDy = 0;
+            changedDirection = true;
+        }
+        if (e.key === "p" || e.key === "P") paused = !paused;
+    });
 
-draw();
+    draw();
