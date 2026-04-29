@@ -281,6 +281,7 @@ while true; do
         echo ""
         read -p "Press Enter to continue..."
         fi
+        fi
         elif [[ "$choose" == "2" ]]; then
         echo "1.Up to timestamp"
         echo "2.After timestamp"
@@ -409,7 +410,7 @@ fi
         echo -e "${RED}history.txt not found.${NC}"
 
     elif [[ ! -s "history.txt" ]]; then
-        echo -e "{RED}No data available${NC}"
+        echo -e "${RED}No data available${NC}"
 
     else
         if [[ "$sort_choice" == "1" ]]; then
@@ -430,7 +431,7 @@ fi
        echo -e "${RED}history.txt not found.${NC}"
 
     elif [[ ! -s "history.txt" ]]; then
-        echo -e "{RED}No data available${NC}"
+        echo -e "${RED}No data available${NC}"
 
     else
         backup="history_$(date +%Y%m%d_%H%M%S).txt"
@@ -455,7 +456,7 @@ fi
         echo -e "${RED}history.txt not found.${NC}"
 
     elif [[ ! -s "history.txt" ]]; then
-        echo -e "{RED}No data available${NC}"
+        echo -e "${RED}No data available${NC}"
 
     else
         if [[ "$del_choice" == "1" ]]; then
@@ -523,7 +524,7 @@ fi
                 read -r -p "Confirm delete? (y/n): " confirm
 
                 if [[ "$confirm" == "y" ]]; then
-                    sed -i "\[$timestamp\]/d" history.txt
+                    sed -i "/\[$timestamp\]/d" history.txt
                     echo "Entries deleted."
                 else
                     echo "Deletion cancelled."
@@ -567,6 +568,5 @@ fi
         sleep 1
         echo "Reloading Admin Dashboard"
         sleep 3
-        fi
         fi
 done

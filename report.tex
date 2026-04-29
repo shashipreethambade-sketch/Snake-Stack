@@ -1,0 +1,151 @@
+\documentclass[12pt]{article}
+
+\usepackage[a4paper, margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{setspace}
+\usepackage{hyperref}
+\hypersetup{hidelinks}
+
+\title{Snake Stack: A Three-Layer Browser-Based Game System}
+\author{Keshava-Shashi}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\tableofcontents
+\newpage
+
+\onehalfspacing
+
+\section{Introduction}
+
+This project presents the development of a browser-based Snake game built using a structured three-layer architecture. The system is divided into a frontend, backend, and an administrative layer, each implemented using different technologies.
+
+The main objective of this project was not just to build a playable game, but to design a complete system where gameplay, data storage, and data analysis are handled independently. This approach ensures modularity, better maintainability, and clearer separation of responsibilities.
+
+The frontend is responsible for user interaction and rendering the game, the backend manages validation and storage of data, and the Bash script provides tools for analyzing and managing stored records.
+
+Additionally, the project focuses on maintaining clean communication between layers and ensuring that each component is loosely coupled.
+
+\section{Libraries and Tools Used}
+
+\subsection{Python Libraries}
+\begin{itemize}
+    \item Flask for backend API handling
+    \item datetime for timestamps
+    \item re for validation and parsing
+    \item os for file handling
+\end{itemize}
+
+\subsection{Frontend Technologies}
+\begin{itemize}
+    \item HTML for structure
+    \item CSS for styling
+    \item JavaScript (Canvas API) for gameplay
+\end{itemize}
+
+\subsection{Bash Tools}
+\begin{itemize}
+    \item awk for analytics
+    \item sed for editing/deleting entries
+    \item sort for sorting records
+\end{itemize}
+
+\section{Features Implemented}
+
+\subsection{Frontend}
+\begin{itemize}
+    \item Grid-based Snake game
+    \item Smooth animation using interpolation
+    \item Multiple food types (normal, slow, immunity)
+    \item Rare bonus food
+    \item Score and timer display
+    \item Game Over screen with skull animation
+    \item Pause/resume functionality
+    \item Username input before game start
+\end{itemize}
+
+\subsection{Backend}
+\begin{itemize}
+    \item API endpoints: /save\_score, /get\_scores, /top\_scores
+    \item Input validation (name, score, duration, cause)
+    \item Structured storage in history.txt
+\end{itemize}
+
+\subsection{Bash Tool}
+\begin{itemize}
+    \item Login/register system
+    \item Role-based access
+    \item View and filter history
+    \item Analytics (mean score, duration)
+    \item Sorting and deletion features
+\end{itemize}
+
+\section{System Architecture}
+
+\begin{center}
+Frontend $\rightarrow$ Backend $\rightarrow$ history.txt $\leftarrow$ Bash Script
+\end{center}
+
+\subsection{Working Flow}
+
+\begin{itemize}
+    \item User plays game in browser
+    \item Data sent to Flask using POST request
+    \item Backend validates and stores data
+    \item Bash script reads file for analysis
+\end{itemize}
+
+This design ensures complete separation of concerns.
+
+\section{history.txt Format}
+
+\begin{verbatim}
+[YYYY-MM-DD HH:MM:SS] Username | Score | Cause | Duration
+\end{verbatim}
+
+\subsection{Why this format?}
+
+\begin{itemize}
+    \item Easy parsing using awk
+    \item Timestamp filtering using regex
+    \item Human-readable structure
+    \item Consistent formatting
+\end{itemize}
+
+\section{Hurdles Faced}
+
+\begin{itemize}
+    \item Preventing reverse movement logic
+    \item Avoiding food spawning inside snake
+    \item Handling immunity edge cases
+    \item Maintaining consistent file format
+    \item Managing frontend-backend communication
+\end{itemize}
+
+\section{Future Improvements}
+
+\begin{itemize}
+    \item Replace text file with database
+    \item Add leaderboard UI
+    \item Improve animations
+    \item Add multiplayer
+    \item Add graphical analytics
+\end{itemize}
+
+\section{Conclusion}
+
+This project demonstrates a modular system where each layer performs a distinct role. The separation of concerns makes the system scalable and easier to maintain.
+
+\section{Bibliography}
+
+\begin{itemize}
+    \item https://flask.palletsprojects.com/
+    \item https://realpython.com/tutorials/flask/
+    \item https://developer.mozilla.org/en-US/docs/Web/API/Canvas\_API
+    \item https://en.wikipedia.org/wiki/Snake\_(video\_game\_genre)
+\end{itemize}
+
+\end{document}
