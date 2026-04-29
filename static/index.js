@@ -17,10 +17,10 @@ function resizeGame() {
     offsetX = Math.floor((canva.width - actualGameSize) / 2);
     offsetY = Math.floor((canva.height - actualGameSize) / 2);
 }
+let accumulator = 0;
 let gridsize;
 let offsetX;
 let offsetY;
-let totalWeight = 35;
 let totalWeight = 35;
 let snake = [{ x: 5, y: 5 }];
 let dx = 1;
@@ -35,6 +35,9 @@ let foodTypes = [
     { color: "#00ffff", value: 0, weight: 2, special: "immunity" },
     { color: "#62ff62", value: 1, weight: 1, special: "slow" }
 ];
+for (let i = 0; i < foodTypes.length; i++) {
+    totalWeight += foodTypes[i].weight;
+}
 let currentFoodType = foodTypes[0];
 let food = spawnFood();
 let score = 0;
@@ -43,7 +46,7 @@ let startTime = Date.now();
 let endTime = 0;
 let changedDirection = false;
 let paused = false;
-let lastTime = 0;
+let lastTime = performance.now();
 let gameSpeed = 150;
 let slowActive = false;
 let slowTimer = 0;
@@ -54,8 +57,16 @@ skull.src = "skull.png";
 
 function getFood() {
     let rand = Math.random() * totalWeight;
-    for (let food of foodTypes)
-        return foodTypes[foodTypes.length - 1];
+
+    let sum = 0;
+    for (let food of foodTypes) {
+        sum += food.weight;
+        if (rand < sum) {
+            return food;
+        }
+    }
+
+    return foodTypes[0];
 }
 
 function spawnFood() {
@@ -74,7 +85,6 @@ function spawnFood() {
         }
         if (!overlap) break;
     }
-    currentFoodType = foodTypes[Math.floor(Math.random() * foodTypes.length)];
     currentFoodType = getFood();
     if (Math.random() < 1 / 50 && rareFood === null) {
         let newRare;
@@ -122,16 +132,16 @@ function endGame(reason) {
     endTime = Date.now();
 }
 
-function update() {
+function update(deltaTime) {
     if (gameOver || paused) return;
     if (rareFood) {
-        rareFoodTimer -= gameSpeed;
+        rareFoodTimer -= deltaTime;
         if (rareFoodTimer <= 0) {
             rareFood = null;
         }
     }
     if (slowActive) {
-        slowTimer -= gameSpeed;
+        slowTimer -= deltaTime;
         if (slowTimer <= 0) {
             slowActive = false;
             gameSpeed = normalSpeed;
@@ -285,9 +295,14 @@ function draw(currentTime = 0) {
         ctx.font = "40px Arial";
         ctx.fillText("PAUSED", canva.width / 2, canva.height / 2);
     }
-    if (currentTime - lastTime > gameSpeed) {
-        update();
-        lastTime = currentTime;
+    let deltaTime = currentTime - lastTime;
+    lastTime = currentTime;
+
+    accumulator += deltaTime;
+
+    while (accumulator >= gameSpeed) {
+        update(gameSpeed);
+        accumulator -= gameSpeed;
     }
 
     requestAnimationFrame(draw);
