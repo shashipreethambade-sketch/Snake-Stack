@@ -48,6 +48,7 @@ let endTime = 0;
 let changedDirection = false; // blocks a second direction change in the same tick so the snake can't reverse into itself with two fast keypresses
 let paused = false;
 let pauseStartTime = 0;
+let totalPausedMs = 0; // running total of time spent paused, subtracted from elapsed time calculations
 let lastTime = performance.now();
 let gameSpeed = 150; // milliseconds per game tick
 let slowActive = false;
@@ -101,7 +102,7 @@ function startCountdown() {
     timer();
 }
 
-// weighted random food -> higher weight = more likely to be chosen
+// weighted random foood —> higher weight = more likely to be chosen
 function getFood() {
     let rand = Math.random() * totalWeight;
     let sum = 0;
@@ -166,6 +167,7 @@ function resetGame() {
     slowActive = false;
     slowTimer = 0;
     gameSpeed = normalSpeed;
+    totalPausedMs = 0;
 }
 
 function endGame(reason) {
@@ -173,10 +175,10 @@ function endGame(reason) {
     deathreason = reason;
     endTime = Date.now();
     sessionHighScore = Math.max(sessionHighScore, score);
-    let duration = Math.floor((endTime - window.startTime) / 1000);
+    let duration = Math.floor((endTime - window.startTime - totalPausedMs) / 1000);
     accumulator = 0;
     window.gameOverTimestamp = new Date();
-    try { sendScoreToServer(score, reason, duration); } catch (e) { } // wrapped in try-catch so a missing/broken server doesn't crash the game loop
+    try { sendScoreToServer(score, reason, duration); } catch (e) { } // wrapped in try so a missing/broken server doesn't crash the game loop
 }
 
 function update(deltaTime) {
@@ -313,10 +315,8 @@ function update(deltaTime) {
 
 function draw(currentTime = 0) {
     let elapsedTime = gameOver
-        ? Math.floor((endTime - startTime) / 1000)
-        : paused
-            ? Math.floor((pauseStartTime - startTime) / 1000) // freeze display at the moment pause was pressed
-            : Math.floor((Date.now() - startTime) / 1000);
+        ? Math.floor((endTime - startTime - totalPausedMs) / 1000)
+        : Math.floor((Date.now() - startTime - totalPausedMs) / 1000);
 
 
     if (gameOver) {
@@ -403,7 +403,7 @@ function draw(currentTime = 0) {
         deltaTime = currentTime - lastTime;
         lastTime = currentTime;
         if (deltaTime > 100) {
-            deltaTime = 16; // decreasing huge spikes so the snake doesn't teleport
+            deltaTime = 16; // clamp huge spikes (e.g. tab was in the background) so the snake doesn't teleport
         }
     }
 
@@ -411,7 +411,7 @@ function draw(currentTime = 0) {
         accumulator += deltaTime;
 
         // fixed timestep loop — runs as many game ticks as the elapsed time allows
-        // keeps game logic independent of frame rate
+        // this keeps game logic speed independent of frame rate
         while (accumulator >= gameSpeed) {
             update(gameSpeed);
             accumulator -= gameSpeed;
@@ -424,14 +424,13 @@ function draw(currentTime = 0) {
         return;
     }
 
-    // how far between the previous tick and the next tick (0 to 1)
+    // how far between the previous tick and the next tick (0.0 to 1.0)
     // used to interpolate snake position so movement looks smooth even at low tick rates
-    // it does not prevent input slowed by tickspeed
     let alpha = accumulator / gameSpeed;
 
     snake.forEach((part, index) => {
-        const prev = prevSnake[index] || part; // fallback to current position if prevsnake doesn't have this segment yet(snake just now grew)
-        const x = prev.x + (part.x - prev.x) * alpha; // gradient between last and current position
+        const prev = prevSnake[index] || part; // fallback to current position if prevSnake doesn't have this segment yet (e.g. snake just grew)
+        const x = prev.x + (part.x - prev.x) * alpha; // lerp between last and current position
         const y = prev.y + (part.y - prev.y) * alpha;
 
         if (immunityActive) {
@@ -449,9 +448,9 @@ function draw(currentTime = 0) {
         ctx.shadowBlur = 0;
     });
 
-    // pulsing glow on food using sin wave giving a smooth oscillation between 0 and 12
+    // pulsing glow on food — sin wave gives a smooth oscillation between 0 and 12
     let pulse = Math.abs(Math.sin(currentTime * 0.005)) * 12;
-    if (currentFoodType.special === "slow") pulse *= 1.8; // slow food pulses more to stand out
+    if (currentFoodType.special === "slow") pulse *= 1.8; // slow food pulses more aggressively to stand out
     ctx.shadowColor = currentFoodType.color;
     ctx.shadowBlur = pulse;
     ctx.fillStyle = currentFoodType.color;
@@ -579,7 +578,7 @@ document.addEventListener("keydown", (e) => {
         if (paused) {
             pauseStartTime = Date.now();
         } else {
-            window.startTime += (Date.now() - pauseStartTime); // move startTime forward by however long we were paused so elapsed time stays accurate
+            totalPausedMs += Date.now() - pauseStartTime; // accumulate total pauased duration so elapsed time stays accurate
         }
         return;
     }
