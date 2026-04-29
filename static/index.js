@@ -120,6 +120,9 @@ function endGame(reason) {
     gameOver = true;
     deathreason = reason;
     endTime = Date.now();
+    let duration = Math.floor((endTime - startTime) / 1000);
+
+    sendScoreToServer(score, reason, duration);
 }
 
 function update() {

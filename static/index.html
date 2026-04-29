@@ -47,7 +47,7 @@
       </li>
   </div>
   <div class="usr">
-    <form onsubmit="Start_Game">
+    <form onsubmit="startGame(event)">
       <p> Username:
         <input type="text" id="UNinput" placeholder="Enter your name here..." required>
       </p>
@@ -66,6 +66,16 @@
     </ul>
   </div>
   <canvas id="c" width="1350" height="700"></canvas>
+  <script>
+function startGame(e) {
+    e.preventDefault();
+
+    const username = document.getElementById("UNinput").value;
+
+    window.username = username;
+    document.querySelector(".usr").style.display = "none";
+}
+</script>
   <script src="index.js"></script>
 </body>
 

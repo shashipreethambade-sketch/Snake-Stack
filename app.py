@@ -80,6 +80,26 @@ def top_scores():
     records_sorted = sorted (records, key =lambda x: x["score"], reverse=True)
     return jsonify(records_sorted[:10])
 
+@app.route("/save_score", methods=["POST"])
+def save_score():
+    data = request.get_json()
+
+    name = data.get("name")
+    score = data.get("score")
+    cause = data.get("cause")
+    duration = data.get("duration")
+
+    # validation
+    if not (valid_name(name) and valid_score(score) and valid_duration(duration) and valid_cause(cause)):
+        return jsonify({"status": "error", "message": "Invalid data"}), 400
+
+    line = line_format(name, score, cause, duration)
+
+    with open(FILE, "a") as f:
+        f.write(line)
+
+    return jsonify({"status": "success"})
+
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5000, debug=True)
 
