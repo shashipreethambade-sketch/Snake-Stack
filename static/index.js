@@ -4,6 +4,7 @@ const gridsize = 30;
 const tilecount = 20;
 const offsetX = 375;
 const offsetY = 103;
+let totalWeight = 35;
 let snake = [{ x: 5, y: 5 }];
 let dx = 1;
 let dy = 0;
@@ -21,6 +22,8 @@ let currentFoodType = foodTypes[0];
 let food = spawnFood();
 let score = 0;
 let gameOver = false;
+let startTime = Date.now();
+let endTime = 0;
 let changedDirection = false;
 let paused = false;
 let lastTime = 0;
@@ -29,18 +32,12 @@ let slowActive = false;
 let slowTimer = 0;
 let normalSpeed = 150;
 let deathreason = "";
-let totalWeight = 35;
 let skull = new Image();
 skull.src = "skull.png";
 
 function getFood() {
     let rand = Math.random() * totalWeight;
-    for (let food of foodTypes) {
-        rand -= food.weight;
-        if (rand <= 0) {
-            return food;
-        }
-    }
+    for (let food of foodTypes) 
     return foodTypes[foodTypes.length - 1];
 }
 
@@ -98,11 +95,14 @@ function resetGame() {
     gameOver = false;
     deathreason = "";
     rareFood = null;
+    startTime = Date.now();
+    endTime = 0;
 }
 
 function endGame(reason) {
     gameOver = true;
     deathreason = reason;
+    endTime = Date.now();
 }
 
 function update() {
@@ -213,8 +213,18 @@ function draw(currentTime = 0) {
     }
     ctx.fillStyle = "#ffaaaa";
     ctx.textAlign = "left";
-    ctx.font = "20px Arial";
+    ctx.font = "30px Arial";
     ctx.fillText("Score: " + score, 20, 100);
+    let elapsedTime;
+
+    if (gameOver) {
+    elapsedTime = Math.floor((endTime - startTime) / 1000);
+    }
+     else {
+    elapsedTime = Math.floor((Date.now() - startTime) / 1000);
+    }
+    ctx.fillStyle = "#10e855";
+    ctx.fillText("Time Survived: " + elapsedTime + " sec", 20, 160);
     if (gameOver) {
         ctx.fillStyle = "rgba(0, 0, 0, 0.97)";
         ctx.fillRect(0, 0, canva.width, canva.height);
@@ -246,7 +256,10 @@ function draw(currentTime = 0) {
 
         ctx.fillStyle = "#ff9090";
         ctx.fillText("Cause: " + deathreason, canva.width / 2, canva.height / 2 + 120);
-    }
+
+        ctx.fillStyle = "#ff9b9b";
+        ctx.fillText("Time Survived: " + elapsedTime + " sec", canva.width /2, canva.height / 2 + 160) 
+       }
     else if (paused) {
         ctx.fillStyle = "rgba(0,0,0,0.6)";
         ctx.fillRect(0, 0, canva.width, canva.height);
