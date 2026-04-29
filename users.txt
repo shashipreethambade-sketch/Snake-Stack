@@ -1,0 +1,2 @@
+admin:sslsnake:admin
+soft:hard:user

@@ -1,40 +1,104 @@
 #!/bin/bash
 
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+BLUE='\033[0;34m'
+YELLOW='\033[1;33m'
+NC='\033[0m' # reset
+
+touch users.txt
+touch history.txt
+
 while true; do
     clear
-    echo "--~~~--| LOG IN TO CONTINUE |--~~~--"
+    echo -e "${BLUE}===== SYSTEM MENU =====${NC}"
+    echo -e "${YELLOW}1. Login${NC}"
+    echo -e "${YELLOW}2. Register${NC}"
+    echo -e "${YELLOW}3. Exit${NC}"
+    echo ""
+
+    read -p "Choose option: " opt
+
+    if [[ "$opt" == "1" ]]; then
+        break   # go to login
+    elif [[ "$opt" == "2" ]]; then
+    read -p "Enter new username: " new_user
+    new_user=$(echo "$new_user" | xargs)
+
+    # validation
+    if [[ -z "$new_user" || "$new_user" == *" "* || "$new_user" == *":"* ]]; then
+        echo -e "${RED}Invalid username (no spaces or ':' allowed)${NC}"
+        sleep 2
+
+    elif grep -q "^$new_user:" users.txt; then
+        echo -e "${RED}Username already exists${NC}"
+        sleep 2
+
+    else
+        while true; do
+    read -s -p "Enter password: " new_pass
+    echo ""
+    read -s -p "Confirm password: " confirm_pass
+    echo ""
+
+    if [[ "$new_pass" == "$confirm_pass" ]]; then
+        break
+    else
+        echo -e "${RED}Passwords do not match. Try again.${NC}"
+    fi
+done
+
+echo "$new_user:$new_pass:user" >> users.txt
+echo -e "${GREEN}✔ User registered successfully${NC}"
+sleep 2
+    fi
+
+    elif [[ "$opt" == "3" ]]; then
+        exit 0
+    else
+        echo -e "${RED}Invalid option${NC}"
+        sleep 2
+    fi
+done
+
+while true; do
+    clear
+    echo -e "${BLUE}--~~~--| LOG IN TO CONTINUE |--~~~--${NC}"
     echo ""
     echo "(Press Ctrl + C anytime to exit)"
     echo ""
 
     read -r -p "ENTER USERNAME - " user
+    user=$(echo "$user" | xargs)
 
-    line=$(grep "^$user:" users.txt)
+    line=$(grep "^${user}:" users.txt)
 
     if [ -z "$line" ]; then
-        echo ""
-        echo "User doesn't exist"
-        echo ""
-        echo "1. Change username"
-        echo "2. Exit"
-        read -r -p "Choose option: " num
+    echo ""
+    echo -e "${RED}User doesn't exist${NC}"
+    echo ""
+    echo "1. Change username"
+    echo "2. Exit"
+    read -r -p "Choose option: " num
 
-            if [ "$num" = "1" ]; then
-                continue
-            elif [ "$num" = "2" ]; then
-                echo "Exiting..."
-                exit 0
-            else
-                echo "Invalid option"
-                sleep 3
-            fi
+    if [ "$num" = "1" ]; then
+        continue
+    elif [ "$num" = "2" ]; then
+        echo "Exiting..."
+        exit 0
+    else
+        echo -e "${RED}Invalid option${NC}"
+        sleep 3
+        continue   # 👈 ADD THIS
     fi
+fi
 
-    stored_pass=$(printf "%s" "$line" | cut -d ':' -f2- | tr -d '\r')
+    stored_pass=$(echo "$line" | cut -d ':' -f2)
+    role=$(echo "$line" | cut -d ':' -f3 | tr -d '\r')
 
     while true; do
         clear
-        echo "--~~~--| LOG IN TO CONTINUE |--~~~--"
+        echo -e "${BLUE}--~~~--| LOG IN TO CONTINUE |--~~~--${NC}"
         echo "(Press Ctrl + C anytime to exit)"
         echo ""
         echo "USERNAME: $user"
@@ -44,10 +108,46 @@ while true; do
         echo ""
 
         if [ "$pass" = "$stored_pass" ]; then
-            echo "Welcome master $user"
+            echo -e "${GREEN}Welcome $user${NC}"
+            sleep 1
+        if [[ "$role" == "user" ]]; then
+    while true; do
+        clear
+        echo -e "${BLUE}===== USER MENU =====${NC}"
+        echo -e "${YELLOW}1. View my history${NC}"
+echo -e "${YELLOW}2. Exit${NC}"
+
+        read -p "Choose: " uchoice
+
+        if [[ "$uchoice" == "1" ]]; then
+            if [[ ! -f "history.txt" ]]; then
+                echo "history.txt not found."
+            elif [[ ! -s "history.txt" ]]; then
+                echo "No data available."
+            else
+                grep "] $user |" history.txt || echo "${RED}No records found${NC}"
+            fi
+            echo ""
+            read -p "Press Enter..."
+        elif [[ "$uchoice" == "2" ]]; then
+            exit 0
+        else
+            echo -e "${RED}Invalid option${NC}"
+            sleep 2
+        fi
+        done
+        exit 0
+
+        elif [[ "$role" == "admin" ]]; then
+            echo -e "${GREEN}Welcome admin $user${NC}"
             sleep 1
             break 2
         else
+            echo -e "${RED}Unknown role${NC}"
+            sleep 2
+            break
+        fi
+    else
             echo -n "Nice try"
             sleep 0.3
             echo -n "."
@@ -57,7 +157,7 @@ while true; do
             echo -n "."
             sleep 0.3
             echo ""
-            echo "But the password is incorrect"
+            echo -e "${RED}But the password is incorrect ${NC}"
             echo ""
 
             echo "1. Retry password"
@@ -74,7 +174,7 @@ while true; do
                 echo "Exiting..."
                 exit 0
             else
-                echo "Invalid option"
+                echo -e "${RED}Invalid option${NC}"
                 sleep 3
             fi
         fi
@@ -82,25 +182,35 @@ while true; do
 done
 while true; do
     clear
+    if [[ -f history.txt ]]; then
+        awk -F'] ' '{print $2}' history.txt | cut -d '|' -f1 | sed 's/^ *//;s/ *$//' | while read u; do
+            if [[ -n "$u" ]] && ! grep -q "^$u:" users.txt; then
+                echo "$u:default:user" >> users.txt
+                echo -e "${YELLOW}Auto-created user: $u${NC}"
+            fi
+        done
+    fi
+
     echo ""
-    echo "====== ADMIN DASHBOARD ======"
+    echo -e "${BLUE}====== ADMIN DASHBOARD ======${NC}"
     echo ""
-    echo "1. View recent games"
-    echo "2. Filter by user"
-    echo "3. Analytics"
-    echo "4. Sort data"
-    echo "5. Log rotation"
-    echo "6. Delete entries"
-    echo "7. Exit"
+    echo -e "${YELLOW}1. View recent games${NC}"
+    echo -e "${YELLOW}2. Filter by user${NC}"
+    echo -e "${YELLOW}3. Analytics${NC}"
+    echo -e "${YELLOW}4. Sort data${NC}"
+    echo -e "${YELLOW}5. Log rotation${NC}"
+    echo -e "${YELLOW}6. Delete entries${NC}"
+    echo -e "${YELLOW}7. Add Admin${NC}"
+    echo -e "${YELLOW}8. Exit${NC}"
     echo ""
-    echo "============================="
+    echo -e "${BLUE}=============================${NC}"
     read -r -p "Choose option: " choice
     if [[ "$choice" == "1" ]]; then
       clear
       if [[ ! -f "history.txt" ]]; then
-          echo "history.txt not found."
+          echo -e "${RED}history.txt not found${NC}"
       elif [[ ! -s "history.txt" ]]; then
-          echo "No data available."
+          echo "${RED}No data available${NC}"
       else
           tail -n 10 history.txt
       fi
@@ -108,22 +218,23 @@ while true; do
       read -p "Press Enter to continue..."
     elif [[ "$choice" == "2" ]]; then
         read -r -p "Enter username: " user
+        user=$(echo "$user" | xargs)
         if [[ -z "$user" ]]; then
-            echo "Username cannot be empty"
+            echo "${RED}Username cannot be empty${NC}"
         elif [[ ! -f "history.txt" ]]; then
-            echo "history.txt not found."
+            echo -e "${RED}history.txt not found${NC}"
         elif [[ ! -s "history.txt" ]]; then
-            echo "No data available."
+            echo "${RED}No data available${NC}"
         else
-            grep "] $user |" history.txt || echo "No records found"
+            grep "] $user |" history.txt || echo "${RED}No records found${NC}"
         fi
     echo ""
     read -p "Press Enter to continue..."
     elif [[ "$choice" == "3" ]]; then
         if [[ ! -f "history.txt" ]]; then
-            echo "history.txt not found."
+            echo -e "${RED}history.txt not found${NC}"
         elif [[ ! -s "history.txt" ]]; then
-            echo "No data available."
+            echo "${RED}No data available${NC}"
         else
         awk -F'|' '{
             score += $2
@@ -205,8 +316,8 @@ while true; do
         tail -n 10 history.txt > temp.txt
         mv temp.txt history.txt
 
-        echo "Log rotated successfully."
-        echo "Backup saved as: $backup"
+        echo -e "${GREEN}✔ Log rotated successfully${NC}"
+        echo -e "${GREEN}Backup saved as: $backup${NC}"
     fi
     echo ""
     read -p "Press Enter to continue..."
@@ -226,23 +337,44 @@ while true; do
     else
         if [[ "$del_choice" == "1" ]]; then
             read -r -p "Enter username: " user
+            user=$(echo "$user" | xargs)
+
 
             if [[ -z "$user" ]]; then
                 echo "Username cannot be empty"
             else
                 echo ""
                 echo "Matching entries:"
-                grep "] $user |" history.txt || echo "No records found"
+                grep "] $user |" history.txt || echo "${RED}No records found${NC}"
 
                 echo ""
                 read -r -p "Confirm delete? (y/n): " confirm
 
                 if [[ "$confirm" == "y" ]]; then
-                    sed -i "/] $user |/d" history.txt
-                    echo "Entries deleted."
-                else
-                    echo "Deletion cancelled."
-                fi
+
+    line=$(grep -m 1 "^${user}:" users.txt)
+
+    if [[ -z "$line" ]]; then
+        echo -e "${RED}User not found in users.txt${NC}"
+    else
+        role=$(echo "$line" | cut -d ':' -f3)
+
+        if [[ "$role" == "admin" ]]; then
+            echo -e "${RED}Cannot delete admin user${NC}"
+        else
+            # delete from history
+            sed -i "/] $user |/d" history.txt
+
+            # delete from users
+            sed -i "/^$user:/d" users.txt
+
+            echo -e "${GREEN}User and all records deleted${NC}"
+        fi
+    fi
+
+else
+    echo -e "${YELLOW}Deletion cancelled${NC}"
+fi
             fi
 
         elif [[ "$del_choice" == "2" ]]; then
@@ -257,17 +389,39 @@ while true; do
             fi
 
         else
-            echo "Invalid option"
+            echo -e "${RED}Invalid option${NC}"
         fi
     fi
 
     echo ""
     read -p "Press Enter to continue..."
+
     elif [[ "$choice" == "7" ]]; then
+
+    read -r -p "Enter new admin username: " new_admin
+new_admin=$(echo "$new_admin" | xargs)
+
+if [[ -z "$new_admin" || "$new_admin" == *" "* || "$new_admin" == *":"* ]]; then
+    echo -e "${RED}Invalid username${NC}"
+
+elif grep -q "^${new_admin}:" users.txt; then
+    echo "User already exists"
+
+else
+    read -r -s -p "Enter password: " pass
+    echo ""
+    echo "$new_admin:$pass:admin" >> users.txt
+    echo -e "${GREEN}✔ Admin added successfully${NC}"
+fi
+
+    echo ""
+    read -p "Press Enter to continue..."
+
+    elif [[ "$choice" == "8" ]]; then
         echo "Exiting..."
         exit 0
     else
-        echo "Invalid option"
+        echo -e "${RED}Invalid option${NC}"
         sleep 1
         echo "Reloading Admin Dashboard"
         sleep 3

@@ -1,9 +1,28 @@
 const canva = document.getElementById("c");
 const ctx = canva.getContext("2d");
-const gridsize = 30;
 const tilecount = 20;
-const offsetX = 375;
-const offsetY = 103;
+function resizeGame() {
+    // 1. Set canvas size to current screen
+    canva.width = window.innerWidth;
+    canva.height = window.innerHeight;
+
+    // 2. Find maximum square that fits
+    const gameAreaSize = Math.min(canva.width, canva.height);
+
+    // 3. Compute tile size
+    gridsize = Math.floor(gameAreaSize / tilecount);
+
+    // 4. Compute actual game size
+    const actualGameSize = gridsize * tilecount;
+
+    // 5. Center the game
+    offsetX = Math.floor((canva.width - actualGameSize) / 2);
+    offsetY = Math.floor((canva.height - actualGameSize) / 2);
+}
+let gridsize;
+let offsetX;
+let offsetY;
+let totalWeight = 35;
 let snake = [{ x: 5, y: 5 }];
 let dx = 1;
 let dy = 0;
@@ -29,7 +48,6 @@ let slowActive = false;
 let slowTimer = 0;
 let normalSpeed = 150;
 let deathreason = "";
-let totalWeight = 35;
 let skull = new Image();
 skull.src = "skull.png";
 
@@ -263,7 +281,10 @@ function draw(currentTime = 0) {
     requestAnimationFrame(draw);
 }
 
-document.addEventListener("keydown", (e) => {
+resizeGame(); // run once at start
+window.addEventListener("resize", resizeGame); // run on resize
+
+document.addEventListener("keydown", (e) => { //keep on checking
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
         e.preventDefault();
     }
@@ -304,4 +325,4 @@ document.addEventListener("keydown", (e) => {
         paused = !paused;
     }
 });
-draw();
+draw(); //run once as it loops
