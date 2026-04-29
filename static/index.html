@@ -65,17 +65,17 @@
       </li>
     </ul>
   </div>
-  <canvas id="c" width="1350" height="700"></canvas>
+  <canvas id="c" width="1350" height="750"></canvas>
   <script>
-function startGame(e) {
-    e.preventDefault();
-    const username = document.getElementById("UNinput").value;
-    window.username = username;
-    document.querySelector(".usr").style.display = "none";
-     window.gameStarted = true;
-     window.startTime = Date.now();
-}
-</script>
+    function startGame(e) {
+      e.preventDefault();
+      const username = document.getElementById("UNinput").value;
+      window.username = username;
+      document.querySelector(".usr").style.display = "none";
+      window.gameStarted = true;
+      window.startTime = Date.now();
+    }
+  </script>
   <script src="index.js"></script>
 </body>
 
