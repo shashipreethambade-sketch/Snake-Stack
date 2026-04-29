@@ -59,7 +59,7 @@ let immunityTimer = 0;
 const IMMUNITY_DURATION = 5000;
 
 let skull = new Image();
-skull.src = "skull.png";
+skull.src = "static/skull.png";
 
 function startGame(e) {
     e.preventDefault();
