@@ -47,6 +47,7 @@ window.startTime = 0;
 let endTime = 0;
 let changedDirection = false;
 let paused = false;
+let pauseStartTime = 0;
 let lastTime = performance.now();
 let gameSpeed = 150;
 let slowActive = false;
@@ -312,37 +313,17 @@ function draw(currentTime = 0) {
         ctx.fillStyle = "#ff9b9b";
         ctx.fillText("Time Survived: " + elapsedTime + " sec", centerX, centerY + lineGap * 4);
 
+        ctx.fillStyle = "#ff0000";
+        ctx.shadowColor = "#ff0000";
+        ctx.shadowBlur = 20;
+        ctx.fillText("Session High Score: " + sessionHighScore, centerX, centerY + lineGap * 5);
+        ctx.shadowBlur = 0;
         requestAnimationFrame(draw);
         return;
     }
-
-    if (paused) {
-        if (paused) {
-            ctx.fillStyle = "rgba(0,0,0,0.4)";
-            ctx.fillRect(0, 0, canva.width, canva.height);
-
-            ctx.fillStyle = "#ff3333";
-            ctx.textAlign = "center";
-            ctx.font = fontLarge;
-
-            ctx.shadowColor = "#ff0000";
-            ctx.shadowBlur = 20;
-            ctx.fillText("PAUSED", canva.width / 2, canva.height / 2);
-            ctx.shadowBlur = 0;
-
-            ctx.font = fontMedium;
-            ctx.fillStyle = "#ffaaaa";
-            ctx.fillText("Press P to resume", canva.width / 2, canva.height / 2 + gridsize * 2);
-
-            requestAnimationFrame(draw);
-            return;
-        }
-    }
-
     ctx.clearRect(0, 0, canva.width, canva.height);
     ctx.fillStyle = "#0a0a0a";
     ctx.fillRect(offsetX, offsetY, gridsize * tilecount, gridsize * tilecount);
-
     ctx.shadowColor = "#ff0000";
     ctx.shadowBlur = 15;
     ctx.strokeStyle = "#ff1a1a";
@@ -360,14 +341,24 @@ function draw(currentTime = 0) {
         ctx.stroke();
     }
 
-    let deltaTime = currentTime - lastTime;
-    lastTime = currentTime;
+    let deltaTime = 0;
 
-    accumulator += deltaTime;
-    while (accumulator >= gameSpeed) {
-        update(gameSpeed);
-        accumulator -= gameSpeed;
-        if (gameOver) break;
+    if (!paused) {
+        deltaTime = currentTime - lastTime;
+        lastTime = currentTime;
+        if (deltaTime > 100) {
+            deltaTime = 16;
+        }
+    }
+
+    if (!paused) {
+        accumulator += deltaTime;
+
+        while (accumulator >= gameSpeed) {
+            update(gameSpeed);
+            accumulator -= gameSpeed;
+            if (gameOver) break;
+        }
     }
 
     if (gameOver) {
@@ -431,6 +422,7 @@ function draw(currentTime = 0) {
 
     ctx.fillStyle = "#ffaaaa";
     ctx.font = fontMedium;
+    ctx.textAlign = "left";
     ctx.fillText("Score: " + score, uiX, uiY);
 
     uiY += gridsize * 1.5;
@@ -449,6 +441,20 @@ function draw(currentTime = 0) {
         ctx.fillText("🐢 SLOW: " + Math.ceil(slowTimer / 1000) + "s", uiX, uiY);
     }
 
+    if (paused) {
+        ctx.fillStyle = "rgba(0,0,0,0.4)";
+        ctx.fillRect(0, 0, canva.width, canva.height);
+        ctx.fillStyle = "#ff3333";
+        ctx.textAlign = "center";
+        ctx.font = fontLarge;
+        ctx.shadowColor = "#ff0000";
+        ctx.shadowBlur = 20;
+        ctx.fillText("PAUSED", canva.width / 2, canva.height / 2);
+        ctx.shadowBlur = 0;
+        ctx.font = fontMedium;
+        ctx.fillStyle = "#ffaaaa";
+        ctx.fillText("Press P to resume", canva.width / 2, canva.height / 2 + gridsize * 2);
+    }
     requestAnimationFrame(draw);
 }
 
@@ -506,7 +512,16 @@ document.addEventListener("keydown", (e) => {
         nextDy = 0;
         changedDirection = true;
     }
-    if (e.key === "p" || e.key === "P") paused = !paused;
-});
+    if (e.key === "p" || e.key === "P") {
+        paused = !paused;
+        if (paused) {
+            pauseStartTime = Date.now();
+        } else {
+            window.startTime += (Date.now() - pauseStartTime);
+        }
+        return;
+    }
+}
+);
 
 draw();
